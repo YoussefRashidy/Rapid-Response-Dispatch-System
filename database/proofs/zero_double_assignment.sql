@@ -1,0 +1,1 @@
+-- zero_double_assignment.sql
