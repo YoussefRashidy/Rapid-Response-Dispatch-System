@@ -55,15 +55,17 @@ CREATE TABLE incidents
     CONSTRAINT chk_incidents_desc_not_blank CHECK (CHAR_LENGTH(TRIM(description)) > 0)
 );
 
--- 5. Location Updates (1-to-1 current GPS position, isolated from operators row locks)
-CREATE TABLE location_updates
+-- 5. Current Locations (1-to-1 current GPS position, isolated from operators row locks)
+CREATE TABLE current_locations
 (
     operator_id BIGINT        NOT NULL,
     latitude    DECIMAL(9, 6) NOT NULL,
     longitude   DECIMAL(9, 6) NOT NULL,
     recorded_at DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     PRIMARY KEY (operator_id),
-    CONSTRAINT fk_location_updates_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE CASCADE
+    CONSTRAINT fk_current_locations_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE CASCADE,
+    CONSTRAINT chk_current_locations_lat CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT chk_current_locations_lng CHECK (longitude BETWEEN -180 AND 180)
 );
 
 -- 6. Duty Sessions (Shift history for operators)
