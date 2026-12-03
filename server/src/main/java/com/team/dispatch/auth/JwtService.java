@@ -23,11 +23,11 @@ public class JwtService {
         this.expirationMs = TimeUnit.HOURS.toMillis(expirationHours);
     }
 
-    public String generateToken(long userId, Role role) {
+    public String generateToken(long userId, String role) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
-                .claim("role", role.name())
+                .claim("role", role)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expirationMs))
                 .signWith(key)
