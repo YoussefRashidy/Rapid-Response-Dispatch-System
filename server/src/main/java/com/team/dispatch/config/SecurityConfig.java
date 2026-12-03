@@ -59,7 +59,6 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** Used by signup (encode) and login (matches). Stores a BCrypt hash in users.password_hash. */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
