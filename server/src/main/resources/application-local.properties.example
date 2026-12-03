@@ -1,0 +1,22 @@
+# ------------------------------------------------------------
+# Personal settings template.
+# 1. Copy this file to application-local.properties (same folder)
+# 2. Fill in YOUR values, and delete any line that matches the default
+# 3. Activate the profile: IntelliJ -> Run -> Edit Configurations ->
+#    DispatchApplication -> Active profiles: local
+# Never commit application-local.properties (it is git-ignored).
+# ------------------------------------------------------------
+
+# --- Database ---------------------------------------------------
+# Change the port (3306) if your MySQL runs on another one.
+# Change "dispatch" at the end of the host/port part if your database has another name.
+spring.datasource.url=jdbc:mysql://localhost:3306/dispatch?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+spring.datasource.username=FILL_ME
+spring.datasource.password=FILL_ME
+
+# --- Optional ---------------------------------------------------
+# Connection pool size (default 20). Only change it when tuning the load tests.
+# spring.datasource.hikari.maximum-pool-size=20
+
+# JWT secret: 32+ characters. Only change it if you want your own local value.
+# jwt.secret=FILL_ME_WITH_A_LONG_RANDOM_STRING

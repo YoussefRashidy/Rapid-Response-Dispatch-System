@@ -1,0 +1,29 @@
+# Optional: runs MySQL 8.0 for the dispatch project.
+# Anyone who already has MySQL 8.0+ (Workbench, local install) can ignore this file.
+#
+# Start:        docker compose up -d
+# Stop:         docker compose stop
+# Wipe + reset: docker compose down -v   (then: docker compose up -d)
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: dispatch-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-dispatch}
+      MYSQL_USER: ${DB_USER:-dispatch}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-dispatch}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    command: --default-time-zone=+00:00
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:

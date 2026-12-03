@@ -1,0 +1,58 @@
+# ---------- Java / Maven (server/) ----------
+target/
+*.class
+*.jar
+*.war
+*.log
+hs_err_pid*
+# keep the Maven wrapper jar if you use mvnw
+!.mvn/wrapper/maven-wrapper.jar
+
+# ---------- Spring Boot local config and secrets ----------
+application-local.properties
+!application-load.properties.example
+application-local.yml
+application-secret.properties
+*.env
+.env
+.env.*
+!.env.example
+
+# ---------- IDEs ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+.apt_generated/
+.springBeans
+*.swp
+*.swo
+*~
+
+# ---------- Python (tests/, load-tests/) ----------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.ipynb_checkpoints/
+.locust/
+
+# ---------- Database (local only) ----------
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+mysql-data/
+db-data/
+.docker-data/
+docker-volumes/
+docker-compose.override.yml
+
+
