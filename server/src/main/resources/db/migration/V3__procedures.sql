@@ -29,19 +29,21 @@ CREATE PROCEDURE assign_next_incident(
     DECLARE EXIT HANDLER FOR 1062
         BEGIN
             ROLLBACK;
-            DROP TEMPORARY TABLE IF EXIST tmp_candidate_operators;
+            DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
             SET p_incident_id = NULL;
             SET p_operator_id = NULL;
-            SET p_status      = 'SQLEXCEPTION';
-            RESIGNAL;
+            SET p_status      = 'CONFLICT_1062';
         END ;
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
         BEGIN
             ROLLBACK;
-            DROP TEMPORARY TABLE IF EXIST tmp_candidate_operators;
+            DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
             SET p_incident_id = NULL;
             SET p_operator_id = NULL;
+            SET p_status = 'SQLEXCEPTION';
+            RESIGNAL;
+        END;
 
     SET p_incident_id = NULL;
     SET p_operator_id = NULL;
@@ -111,7 +113,7 @@ END LOOP pick_highest_priority_incident_loop;
            LEAVE candidate_loop;
         END IF;
         SET v_op_status = NULL;
-        SELECT status INTO v_operator_status
+        SELECT status INTO v_op_status
         FROM operators
         WHERE user_id = v_cand_op_id AND status = 'available'
         FOR UPDATE SKIP LOCKED ;
@@ -124,14 +126,14 @@ END LOOP pick_highest_priority_incident_loop;
     END LOOP candidate_loop ;
     CLOSE cur_candidates ;
     DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
-    IF v_operator_id IS NULL :
+    IF v_operator_id IS NULL THEN
        ROLLBACK ;
        SET p_status = 'NO_AVAILABLE_OPERATOR';
        LEAVE proc_body;
     END IF ;
 
     UPDATE incidents
-    SET operator_id = v_opeatro_id,
+    SET operator_id = v_operator_id,
         status = 'assigned',
         assigned_at = NOW(3)
     WHERE id = v_incident_id ;

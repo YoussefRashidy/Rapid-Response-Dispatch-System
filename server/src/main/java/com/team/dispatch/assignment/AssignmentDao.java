@@ -42,13 +42,11 @@ public class AssignmentDao {
                 i.description,
                 i.created_at,
                 ROUND(TIMESTAMPDIFF(MICROSECOND,i.created_at,NOW(3))/1000000.0,2) AS wait_seconds,
-                ROUND( 
-                    sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0)
-                    * CAST(sc.config_value AS DECIMAL(10, 4)),2) AS effective_priority
+                ( sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0)* CAST(sc.config_value AS DECIMAL(10, 4)),2) AS effective_priority
                 FROM incidents i
                 JOIN severity_weights sw ON sw.severity = i.severity
                 CROSS JOIN system_config sc
-                WHERE i.status = "pending" AND sc.config_key = 'aging_rate_per_min'
+                WHERE i.status = 'pending' AND sc.config_key = 'aging_rate_per_min'
                 ORDER BY effective_priority DESC, i.created_at ASC, i.id ASC
                 """;
         return jdbcTemplate.query(sql, QUEUE_ROW_MAPPER);
