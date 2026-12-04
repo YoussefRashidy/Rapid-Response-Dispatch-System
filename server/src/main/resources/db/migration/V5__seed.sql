@@ -14,7 +14,9 @@ ON DUPLICATE KEY UPDATE weight = VALUES(weight);
 INSERT INTO system_config (config_key, config_value, description) VALUES
       ('aging_rate_per_min', '1.5', 'Effective priority points added per minute an incident waits'),
       ('max_location_age_sec', '15', 'Maximum age in seconds for an operator location to be considered fresh'),
-      ('record_location_history', 'false', 'Toggle whether location updates are archived outside current_locations')
+      ('record_location_history', 'false', 'Toggle whether location updates are archived outside current_locations'),
+      ('candidate_initial_radius_m', '1000', 'First search radius in metres for find_candidate_operators; doubles until enough operators are found'),
+      ('candidate_max_radius_m', '50000', 'Largest search radius in metres for find_candidate_operators')
     ON DUPLICATE KEY UPDATE
                      config_value = VALUES(config_value),
                      description  = VALUES(description);
