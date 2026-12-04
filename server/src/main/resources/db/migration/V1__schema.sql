@@ -19,7 +19,7 @@ CREATE TABLE users (
 CREATE TABLE operators
 (
     user_id      BIGINT      NOT NULL,
-    status       ENUM('off-duty', 'available', 'busy') NOT NULL DEFAULT 'off-duty',
+    status       ENUM('off_duty', 'available', 'busy') NOT NULL DEFAULT 'off_duty',
     callsign     VARCHAR(50) NOT NULL,
     last_seen_at DATETIME(3) NULL,
     PRIMARY KEY (user_id),
