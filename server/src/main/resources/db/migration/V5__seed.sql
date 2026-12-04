@@ -1,7 +1,6 @@
 -- V5__seed.sql
-
-SET @dev_hash = '$2a$10$VgpyKQcMCtJgfAqsHg8wQOq5d20bvDeR3ICuiHRRrxIrDoRdaGEjO';
-
+-- Local dev/test password for all seeded accounts below: password123
+SET @dev_hash = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 -- 1. Severity Weights (1 - 5)
 INSERT INTO severity_weights (severity, weight) VALUES
     (1, 10.00),

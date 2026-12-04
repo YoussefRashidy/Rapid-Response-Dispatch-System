@@ -24,4 +24,10 @@ public final class AuthDtos {
             Role role,
             String fullName) {
     }
+
+    public record MeResponse(
+            long id,
+            String email,
+            String role) {
+    }
 }
