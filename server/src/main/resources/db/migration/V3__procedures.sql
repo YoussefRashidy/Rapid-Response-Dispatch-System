@@ -26,6 +26,23 @@ CREATE PROCEDURE assign_next_incident(
 
     DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
 
+    DECLARE EXIT HANDLER FOR 1062
+        BEGIN
+            ROLLBACK;
+            DROP TEMPORARY TABLE IF EXIST tmp_candidate_operators;
+            SET p_incident_id = NULL;
+            SET p_operator_id = NULL;
+            SET p_status      = 'SQLEXCEPTION';
+            RESIGNAL;
+        END ;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+        BEGIN
+            ROLLBACK;
+            DROP TEMPORARY TABLE IF EXIST tmp_candidate_operators;
+            SET p_incident_id = NULL;
+            SET p_operator_id = NULL;
+
     SET p_incident_id = NULL;
     SET p_operator_id = NULL;
     SET p_status      = 'NO_PENDING_INCIDENT';
@@ -103,7 +120,8 @@ END LOOP pick_highest_priority_incident_loop;
             SET v_operator_id = v_cand_op_id;
             LEAVE candidate_loop;
         END IF;
-    END LOOP ;
+        SET v_done = 0 ;
+    END LOOP candidate_loop ;
     CLOSE cur_candidates ;
     DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
     IF v_operator_id IS NULL :
@@ -112,6 +130,21 @@ END LOOP pick_highest_priority_incident_loop;
        LEAVE proc_body;
     END IF ;
 
+    UPDATE incidents
+    SET operator_id = v_opeatro_id,
+        status = 'assigned',
+        assigned_at = NOW(3)
+    WHERE id = v_incident_id ;
+
+    UPDATE operators
+    SET status = 'busy'
+    WHERE user_id = v_operator_id;
+
+    COMMIT ;
+
+    SET p_incident_id = v_incident_id;
+    SET p_operator_id = v_operator_id;
+    SET p_status      = 'ASSIGNED';
 
 END proc_body$$
 
