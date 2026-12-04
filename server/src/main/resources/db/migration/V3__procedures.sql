@@ -8,12 +8,23 @@ CREATE PROCEDURE assign_next_incident(
     OUT p_status         VARCHAR(32)
 )
     proc_body: BEGIN
-    DECLARE v_incident_id BIGINT         DEFAULT NULL;
-    DECLARE v_lat         DECIMAL(9, 6);
-    DECLARE v_lng         DECIMAL(9, 6);
-    DECLARE v_inc_status  VARCHAR(20);
-    DECLARE v_aging_rate  DECIMAL(10, 4) DEFAULT 15.0000;
-    DECLARE v_attempt     INT            DEFAULT 0;
+    DECLARE v_incident_id  BIGINT         DEFAULT NULL;
+    DECLARE v_operator_id  BIGINT         DEFAULT NULL;
+    DECLARE v_cand_op_id   BIGINT         DEFAULT NULL;
+    DECLARE v_lat          DECIMAL(9, 6);
+    DECLARE v_lng          DECIMAL(9, 6);
+    DECLARE v_inc_status   VARCHAR(20);
+    DECLARE v_op_status    VARCHAR(20);
+    DECLARE v_aging_rate   DECIMAL(10, 4) DEFAULT 15.0000;
+    DECLARE v_attempt      INT            DEFAULT 0;
+    DECLARE v_done         INT            DEFAULT 0;
+
+    DECLARE cur_candidates CURSOR FOR
+        SELECT operator_id
+        FROM tmp_candidate_operators
+        ORDER BY distance_m ASC;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
 
     SET p_incident_id = NULL;
     SET p_operator_id = NULL;
@@ -66,6 +77,41 @@ ROLLBACK;
 END LOOP pick_highest_priority_incident_loop;
 
     -- Problem 2 (find and lock nearest available operator) goes here
+    DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
+    CREATE TEMPORARY TABLE tmp_candidate_operators(
+           operator_id BIGINT PRIMARY KEY ,
+           distance_m DOUBLE NOT NULL
+    ) ENGINE = MEMORY ;
+
+    CALL find_candidate_operators(v_lat, v_lng, COALESCE(p_max_candidates, 5));
+    SET v_done = 0 ;
+    SET v_operator_id = NULL ;
+
+    OPEN cur_candidates;
+    candidate_loop: LOOP
+        FETCH cur_candidates INTO v_cand_op_id ;
+        IF v_done = 1 THEN
+           LEAVE candidate_loop;
+        END IF;
+        SET v_op_status = NULL;
+        SELECT status INTO v_operator_status
+        FROM operators
+        WHERE user_id = v_cand_op_id AND status = 'available'
+        FOR UPDATE SKIP LOCKED ;
+
+        IF v_op_status = 'available' THEN
+            SET v_operator_id = v_cand_op_id;
+            LEAVE candidate_loop;
+        END IF;
+    END LOOP ;
+    CLOSE cur_candidates ;
+    DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
+    IF v_operator_id IS NULL :
+       ROLLBACK ;
+       SET p_status = 'NO_AVAILABLE_OPERATOR';
+       LEAVE proc_body;
+    END IF ;
+
 
 END proc_body$$
 
