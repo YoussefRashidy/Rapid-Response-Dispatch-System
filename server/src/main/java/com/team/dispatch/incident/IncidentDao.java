@@ -24,30 +24,24 @@ public class IncidentDao {
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate namedJdbc;
-    private final IncidentRowMapper incidentRowMapper = new IncidentRowMapper();
+    private final RowMapper<Incident> incidentRowMapper = (rs, rowNum) -> new Incident(
+            rs.getLong("id"),
+            rs.getLong("reporter_id"),
+            rs.getObject("operator_id", Long.class),          // null while unassigned
+            rs.getInt("severity"),
+            rs.getBigDecimal("latitude"),
+            rs.getBigDecimal("longitude"),
+            rs.getString("description"),
+            rs.getString("status"),
+            rs.getObject("created_at", LocalDateTime.class),
+            rs.getObject("assigned_at", LocalDateTime.class),  // null until it happens
+            rs.getObject("arrived_at", LocalDateTime.class),
+            rs.getObject("resolved_at", LocalDateTime.class)
+    );
 
     public IncidentDao(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
         this.namedJdbc = new NamedParameterJdbcTemplate(jdbc);
-    }
-
-    private static class IncidentRowMapper implements RowMapper<Incident> {
-        @Override
-        public Incident mapRow(ResultSet rs, int rowNum) throws SQLException {
-            return new Incident(
-                    rs.getLong("id"),
-                    rs.getLong("reporter_id"),
-                    rs.getObject("operator_id", Long.class),          // null while unassigned
-                    rs.getInt("severity"),
-                    rs.getBigDecimal("latitude"),
-                    rs.getBigDecimal("longitude"),
-                    rs.getString("description"),
-                    rs.getString("status"),
-                    rs.getObject("created_at", LocalDateTime.class),
-                    rs.getObject("assigned_at", LocalDateTime.class),  // null until it happens
-                    rs.getObject("arrived_at", LocalDateTime.class),
-                    rs.getObject("resolved_at", LocalDateTime.class));
-        }
     }
 
 
