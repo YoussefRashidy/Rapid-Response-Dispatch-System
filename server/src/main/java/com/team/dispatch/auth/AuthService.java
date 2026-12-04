@@ -3,6 +3,7 @@ package com.team.dispatch.auth;
 import com.team.dispatch.auth.AuthDtos.AuthResponse;
 import com.team.dispatch.auth.AuthDtos.LoginRequest;
 import com.team.dispatch.auth.AuthDtos.SignupRequest;
+import com.team.dispatch.auth.AuthDtos.MeResponse;
 import com.team.dispatch.common.ApiException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -50,4 +51,14 @@ public class AuthService {
         return new AuthResponse(token, user.id(), user.role(), user.fullName());
     }
 
+    public MeResponse getCurrentUser(long userId) {
+        var user = userDao.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
+
+        return new AuthDtos.MeResponse(
+                user.id(),
+                user.email(),
+                Role.fromDb(String.valueOf(user.role())).name()
+        );
+    }
 }
