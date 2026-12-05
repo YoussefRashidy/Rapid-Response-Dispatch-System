@@ -1,0 +1,3194 @@
+﻿=== GIT BRANCHES (LOCAL & REMOTE) ===
+* Operator-lifecycle                              8bb1692 [origin/Operator-lifecycle: ahead 5] Merge pull request #7 from YoussefRashidy/feat/m4-find-candidate-operators
+  main                                            e6b4aec [origin/main: behind 9] Merge pull request #4 from YoussefRashidy/assignment-engine
+  remotes/origin/Concurrency-Proof                1697063 feat(db): enforce incident integrity and prove assignment safety
+  remotes/origin/HEAD                             -> origin/main
+  remotes/origin/Operator-lifecycle               fedb2b6 edit on status enum
+  remotes/origin/assignment-engine                6f80f6f feat(assignment): enhance incident assignment logic with skip locked and status handling
+  remotes/origin/auth                             a6ca96d Add JWT security config, roles and OpenAPI setup
+  remotes/origin/db-schema                        b884a32 feat(db): rename location_updates table to current_locations and add constraints for latitude and longitude
+  remotes/origin/feat/m4-find-candidate-operators f4ef056 fix(db): use off_duty in seed and add volume generator
+  remotes/origin/feat/m5-citizens-incidents       b06e9dd feat(incident): trigger best-effort dispatch after report
+  remotes/origin/main                             8bb1692 Merge pull request #7 from YoussefRashidy/feat/m4-find-candidate-operators
+
+=== RECENT COMMITS ACROSS ALL BRANCHES ===
+* commit 6f80f6f0be97e976a6fef9212d65a3c7d926a0c7 (origin/assignment-engine)
+| Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| Date:   Sat Dec 5 14:41:57 2026 +0200
+| 
+|     feat(assignment): enhance incident assignment logic with skip locked and status handling
+| 
+|  .../dispatch/assignment/AssignmentStatus.java     | 26 +++++++++++++++++++++
+|  .../resources/db/migration/V3__procedures.sql     | 17 ++++++++++----
+|  2 files changed, 39 insertions(+), 4 deletions(-)
+|   
+*   commit 8bb1692f39607de25bf6856416084fc6f36786e1 (HEAD -> Operator-lifecycle, origin/main, origin/HEAD)
+|\  Merge: 55219b8 f4ef056
+| | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | Date:   Sat Dec 5 12:38:41 2026 +0200
+| | 
+| |     Merge pull request #7 from YoussefRashidy/feat/m4-find-candidate-operators
+| |     
+| |     fix(db): use off_duty in seed and add volume generator
+| | 
+| * commit f4ef05651723fd9cfee16b0d811307cfc1fea10c (origin/feat/m4-find-candidate-operators)
+|/  Author: nourr-ahmed <nourr.ahmedd10@gmail.com>
+|   Date:   Sat Dec 5 10:25:44 2026 +0200
+|   
+|       fix(db): use off_duty in seed and add volume generator
+|   
+|    database/perf/volume_generator.sql               | 245 +++++++++++++++++++
+|    .../src/main/resources/db/migration/V5__seed.sql |  10 +-
+|    2 files changed, 250 insertions(+), 5 deletions(-)
+|   
+| * commit b06e9dd0f6e9cc70963ffb907b40d45340e42b39 (origin/feat/m5-citizens-incidents)
+|/  Author: Esraa Abdelhay Mohamed <88619864+esraaabdelhaye@users.noreply.github.com>
+|   Date:   Sat Dec 5 09:59:37 2026 +0200
+|   
+|       feat(incident): trigger best-effort dispatch after report
+|   
+|    .../team/dispatch/incident/IncidentService.java    | 18 +++++++++++++-----
+|    1 file changed, 13 insertions(+), 5 deletions(-)
+|   
+*   commit 55219b82d2af00970abb55fd2af00083cd5385b0
+|\  Merge: 9108f00 707daef
+| | Author: Esraa Abdelhay Mohamed <88619864+esraaabdelhaye@users.noreply.github.com>
+| | Date:   Sat Dec 5 07:57:17 2026 +0200
+| | 
+| |     Merge pull request #6 from YoussefRashidy/feat/m4-find-candidate-operators
+| |     
+| |     feat(db): add find_candidate_operators and location box index
+| | 
+| * commit 707daef77d1f34835ae0c78c943d8df2c31bd088
+| | Author: nourr-ahmed <nourr.ahmedd10@gmail.com>
+| | Date:   Sat Dec 5 01:58:12 2026 +0200
+| | 
+| |     feat(db): add find_candidate_operators and location box index
+| | 
+| |  .../main/resources/db/migration/V1__schema.sql   |  2 +
+| |  .../resources/db/migration/V3__procedures.sql    | 90 +++++++++++++++++++-
+| |  .../src/main/resources/db/migration/V5__seed.sql |  4 +-
+| |  3 files changed, 94 insertions(+), 2 deletions(-)
+| |   
+| | * commit 16970638fb8116520e63219e58461ab6836ddf92 (origin/Concurrency-Proof)
+| |/  Author: Mostafa Fathy Ali Amer <96601097+tofyfathy12@users.noreply.github.com>
+|/|   Date:   Sat Dec 5 06:02:01 2026 +0200
+| |   
+| |       feat(db): enforce incident integrity and prove assignment safety
+| |       
+| |       Add database and application support for verifying safe incident assignment.
+| |       
+| |       - Add a generated active-operator column and unique index to prevent an operator from holding multiple active incidents.
+| |       
+| |       - Add incident lifecycle triggers and checks for status transitions, operator reassignment, coordinates, and lifecycle timestamps.
+| |       
+| |       - Add SQL proofs for duplicate assignments and operator/incident state drift.
+| |       
+| |       - Add a 50-thread concurrency harness with contention, operator-scarcity, and direct Error 1062 race scenarios, plus a local stub procedure.
+| |       
+| |       - Add the admin integrity-check endpoint and JdbcTemplate queries for double assignments and both drift conditions.
+| |       
+| |       - Fix the system-config DAO parameter binding and the effective-priority SQL expression.
+| |       
+| |       - Correct priority-config upsert syntax and update seed data to match the current operator schema and status values.
+| |       
+| |       - Expand setup instructions, concurrency-test guidance, design notes, and the decision log.
+| |   
+| |    README.md                                       |  34 ++-
+| |    .../proofs/constraint_rejects_duplicate.sql     |  54 +++-
+| |    database/proofs/drift_checks.sql                |  24 ++
+| |    database/proofs/zero_double_assignment.sql      |  11 +-
+| |    docs/decision_log.md                            |  10 +-
+| |    docs/design_notes.md                            |  51 +++-
+| |    .../admin/IntegrityCheckController.java         |  23 ++
+| |    .../team/dispatch/admin/IntegrityCheckDao.java  |  84 ++++++
+| |    .../team/dispatch/admin/IntegrityCheckDtos.java |  39 +++
+| |    .../dispatch/admin/IntegrityCheckService.java   |  33 +++
+| |    .../team/dispatch/admin/SystemConfigDao.java    |   2 +-
+| |    .../team/dispatch/assignment/AssignmentDao.java |   2 +-
+| |    .../db/migration/V2__seed_priority_config.sql   |   5 +-
+| |    .../main/resources/db/migration/V5__seed.sql    |  33 ++-
+| |    .../V8__integrity_constraints_and_triggers.sql  |  70 +++++
+| |    .../admin/IntegrityCheckControllerTest.java     |  89 +++++++
+| |    .../admin/IntegrityCheckServiceTest.java        |  50 ++++
+| |    tests/concurrency/README.md                     |  45 +++-
+| |    tests/concurrency/concurrency_test.py           | 245 +++++++++++++++++-
+| |    tests/concurrency/stub_procedures.sql           | 106 ++++++++
+| |    20 files changed, 974 insertions(+), 36 deletions(-)
+| |   
+* |   commit 9108f00e3901028fcb545f8aba2f2fb7d68f5284
+|\ \  Merge: e6b4aec fedb2b6
+| |/  Author: Anas Ali <anasnonos27@gmail.com>
+|/|   Date:   Sat Dec 5 01:35:09 2026 +0200
+| |   
+| |       Merge pull request #5 from YoussefRashidy/Operator-lifecycle
+| |       
+| |       Operator lifecycle
+| | 
+| * commit fedb2b64310f4ca7d20101bee6c7df648a9fa244 (origin/Operator-lifecycle)
+| | Author: AnasAli77 <anasnonos27@gmail.com>
+| | Date:   Fri Dec 4 23:30:30 2026 +0200
+| | 
+| |     edit on status enum
+| | 
+| |  .../java/com/team/dispatch/operator/Status.java  | 23 +++++---------------
+| |  .../main/resources/db/migration/V1__schema.sql   |  2 +-
+| |  2 files changed, 6 insertions(+), 19 deletions(-)
+| |   
+| *   commit 98a4f477a530620d96eb123ca12f9622701e8fb5
+| |\  Merge: a88a137 e6b4aec
+| |/  Author: AnasAli77 <anasnonos27@gmail.com>
+|/|   Date:   Fri Dec 4 23:24:29 2026 +0200
+| |   
+| |       Merge branch 'main' into Operator-lifecycle
+| |   
+* |   commit e6b4aecae913ff3a7b5fa94630c1c2392e35aebd (main)
+|\ \  Merge: 71af667 8717dad
+| | | Author: Esraa Abdelhay Mohamed <88619864+esraaabdelhaye@users.noreply.github.com>
+| | | Date:   Fri Dec 4 22:34:00 2026 +0200
+| | | 
+| | |     Merge pull request #4 from YoussefRashidy/assignment-engine
+| | |     
+| | |     Assignment engine
+| | | 
+| * | commit 8717dad9176706c45b354db6cf9a47a97e5d7c49
+| | | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | | Date:   Fri Dec 4 21:46:35 2026 +0200
+| | | 
+| | |     fix(assignment): correct SQL syntax and improve error handling in stored procedures
+| | | 
+| | |  .../team/dispatch/assignment/AssignmentDao.java    |  6 ++----
+| | |  .../main/resources/db/migration/V3__procedures.sql | 16 +++++++++-------
+| | |  2 files changed, 11 insertions(+), 11 deletions(-)
+| | | 
+| * | commit d9195b54bddd4b6e14278351ecdcbbfcbc45b8c4
+| | | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | | Date:   Fri Dec 4 21:36:44 2026 +0200
+| | | 
+| | |     feat(assignment): implement admin priority queue endpoint and stored procedure DAO
+| | |     
+| | |     - Add `AssignmentDtos` records (`QueueItemResponse`, `AssignmentResult`)
+| | |     - Add `SystemConfigDao` to read runtime dispatch settings (`candidate_limit`) from `system_config`
+| | |     - Implement `AssignmentDao` and `AssignmentService` for pending queue queries and `assign_next_incident` calls
+| | |     - Expose `GET /api/admin/queue` in `AdminQueueController` sorted by effective priority
+| | | 
+| | |  .../team/dispatch/admin/SystemConfigDao.java    | 30 ++++++++
+| | |  .../assignment/AssignmentController.java        | 26 +++++++
+| | |  .../team/dispatch/assignment/AssignmentDao.java | 76 +++++++++++++++++++
+| | |  .../dispatch/assignment/AssignmentDtos.java     | 27 +++++++
+| | |  .../dispatch/assignment/AssignmentService.java  | 30 ++++++++
+| | |  .../com/team/dispatch/incident/IncidentDao.java | 34 ++++-----
+| | |  ..._config.sql => V2__seed_priority_config.sql} |  4 +-
+| | |  7 files changed, 205 insertions(+), 22 deletions(-)
+| | |   
+| * |   commit 1917f38a7962e43713b8d12ab204f0038dfd9533
+| |\ \  Merge: 4bb0f28 71af667
+| |/ /  Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+|/| |   Date:   Fri Dec 4 20:42:39 2026 +0200
+| | |   
+| | |       Merge branch 'main' into assignment-engine
+| | |   
+* | |   commit 71af667a6438c7d22e0ee407e34d292bc73c48c8
+|\ \ \  Merge: 73b14ad 265c1ab
+| | | | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | | | Date:   Fri Dec 4 17:26:37 2026 +0200
+| | | | 
+| | | |     Merge pull request #3 from YoussefRashidy/feat/m5-citizens-incidents
+| | | |     
+| | | |     feat(incidents): add incident endpoints, DAO/service layer, and seed data
+| | | | 
+| * | | commit 265c1abe57be78d8f4005e7a562c8b8a27d81f91
+| | | | Author: Esraa Abdelhay Mohamed <88619864+esraaabdelhaye@users.noreply.github.com>
+| | | | Date:   Fri Dec 4 17:20:04 2026 +0200
+| | | | 
+| | | |     feat(auth): add /api/auth/me endpoint and document seed credentials & Swagger auth
+| | | | 
+| | | |  .../com/team/dispatch/auth/AuthController.java     | 14 +++++++++-----
+| | | |  .../main/java/com/team/dispatch/auth/AuthDtos.java |  6 ++++++
+| | | |  .../java/com/team/dispatch/auth/AuthService.java   | 11 +++++++++++
+| | | |  .../com/team/dispatch/config/SecurityConfig.java   |  1 +
+| | | |  .../src/main/resources/db/migration/V5__seed.sql   |  5 ++---
+| | | |  5 files changed, 29 insertions(+), 8 deletions(-)
+| | | | 
+| * | | commit 3268d11e5c5cedef9fed8b8c8e5ba0ec55fdc205
+|/ / /  Author: Esraa Abdelhay Mohamed <88619864+esraaabdelhaye@users.noreply.github.com>
+| | |   Date:   Fri Dec 4 16:31:16 2026 +0200
+| | |   
+| | |       feat(incidents): add incident endpoints, DAO/service layer, and seed data
+| | |   
+| | |    .../java/com/team/dispatch/incident/.gitkeep  |   0
+| | |    .../com/team/dispatch/incident/Incident.java  |  20 ++
+| | |    .../dispatch/incident/IncidentController.java |  52 +++++
+| | |    .../team/dispatch/incident/IncidentDao.java   |  88 +++++++
+| | |    .../team/dispatch/incident/IncidentDtos.java  |  48 ++++
+| | |    .../dispatch/incident/IncidentService.java    |  74 ++++++
+| | |    .../resources/db/migration/V1__schema.sql     |  81 ++++++-
+| | |    .../db/migration/V2__dispatch_tables.sql      |  80 -------
+| | |    .../main/resources/db/migration/V5__seed.sql  | 220 ++++++++++++++++++
+| | |    9 files changed, 582 insertions(+), 81 deletions(-)
+| | | 
+| * | commit 4bb0f28780c3b6c5e15f113bba6512f7a5c65d6c
+| | | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | | Date:   Fri Dec 4 20:06:28 2026 +0200
+| | | 
+| | |     feat(dispatch): finalize assign_next_incident commit flow and Error 1062 handler
+| | | 
+| | |  .../resources/db/migration/V3__procedures.sql   | 35 ++++++++++++++++++-
+| | |  1 file changed, 34 insertions(+), 1 deletion(-)
+| | | 
+| * | commit 1e39398d51155f25c2726830912c75a04bd32040
+| | | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | | Date:   Fri Dec 4 19:40:49 2026 +0200
+| | | 
+| | |     feat(dispatch): add top-k candidate lookup and SKIP LOCKED operator selection to assign_next_incident
+| | | 
+| | |  .../resources/db/migration/V3__procedures.sql   | 58 +++++++++++++++++--
+| | |  1 file changed, 52 insertions(+), 6 deletions(-)
+| | | 
+| * | commit 4d4c3eafe593f8818f89caba44f2dcc5d38906b4
+| | | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | | Date:   Fri Dec 4 18:47:44 2026 +0200
+| | | 
+| | |     feat(db): create stored procedure to assign next incident based on priority (problem 1 only)
+| | | 
+| | |  .../resources/db/migration/V3__procedures.sql   | 71 +++++++++++++++++++
+| | |  1 file changed, 71 insertions(+)
+| | | 
+| * | commit 5f7d15ee6cf7c15c47ea71a650824bfc350bff3f
+| | | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | | Date:   Fri Dec 4 17:01:34 2026 +0200
+| | | 
+| | |     feat(db): add seed data for severity weights and system configuration
+| | | 
+| | |  .../db/migration/V3__seed_priority_config.sql   | 19 +++++++++++++++++++
+| | |  1 file changed, 19 insertions(+)
+| | | 
+| | * commit a88a137e46e970ca30b34a6fe4b8a05ae84cb105
+| | | Author: AnasAli77 <anasnonos27@gmail.com>
+| | | Date:   Fri Dec 4 23:06:31 2026 +0200
+| | | 
+| | |     imp Location, LocationDao, DutySession, DutySessionDao, OperatorDao, Operator
+| | | 
+| | |  .../com/team/dispatch/operator/Operator.java    |   2 +-
+| | |  .../dispatch/operator/OperatorController.java   |  11 ++
+| | |  .../com/team/dispatch/operator/OperatorDao.java |  71 +++++++++++++
+| | |  .../team/dispatch/operator/OperatorDtos.java    |  39 +++++++
+| | |  .../java/com/team/dispatch/operator/Status.java |  31 +++++-
+| | |  .../operator/dutySession/DutySession.java       |   6 ++
+| | |  .../operator/dutySession/DutySessionDao.java    | 100 ++++++++++++++++++
+| | |  .../dispatch/operator/location/Location.java    |   7 ++
+| | |  .../dispatch/operator/location/LocationDao.java |  83 +++++++++++++++
+| | |  ..._make_current_locations_lat_lng_nullable.sql |   3 +
+| | |  .../V7__drop_operators_last_seen_at.sql         |   3 +
+| | |  11 files changed, 351 insertions(+), 5 deletions(-)
+| | | 
+| | * commit 805f97a5821c843eaf950dc9569da65130516550
+| |/  Author: AnasAli77 <anasnonos27@gmail.com>
+|/|   Date:   Fri Dec 4 16:35:52 2026 +0200
+| |   
+| |       added operator classes structure.
+| |   
+| |    server/pom.xml                                          |  5 +++++
+| |    .../main/java/com/team/dispatch/operator/Operator.java  |  4 ++++
+| |    .../com/team/dispatch/operator/OperatorController.java  |  8 ++++++++
+| |    .../java/com/team/dispatch/operator/OperatorDao.java    |  4 ++++
+| |    .../java/com/team/dispatch/operator/OperatorDtos.java   |  4 ++++
+| |    .../com/team/dispatch/operator/OperatorService.java     | 11 +++++++++++
+| |    .../main/java/com/team/dispatch/operator/Status.java    |  8 ++++++++
+| |    7 files changed, 44 insertions(+)
+| | 
+* | commit 73b14ad4f9ad597e936484bc0f80dde49bbd8287
+|\| Merge: d44826c b884a32
+| | Author: Mostafa Fathy Ali Amer <tofyfathy12@gmail.com>
+| | Date:   Fri Dec 4 01:02:43 2026 +0200
+| | 
+| |     Merge pull request #2 from YoussefRashidy/db-schema
+| |     
+| |     Db schema
+| | 
+| * commit b884a32134d6148de69aa60479d7259b8fdc6020 (origin/db-schema)
+| | Author: Youssef Ali Rashidi Ali <es.yousef.rashidy2023@alexu.edu.eg>
+| | Date:   Thu Dec 3 22:33:04 2026 +0200
+| | 
+| |     feat(db): rename location_updates table to current_locations and add constraints for latitude and longitude
+| | 
+| |  .../src/main/resources/db/migration/V2__dispatch_tables.sql   | 8 +++++---
+| |  1 file changed, 5 insertions(+), 3 deletions(-)
+
+=== DIFFS ON OTHER BRANCHES VS CURRENT HEAD ===
+
+--- Branch: main ---
+D	database/perf/volume_generator.sql
+M	server/pom.xml
+D	server/src/main/java/com/team/dispatch/operator/Operator.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorController.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorDao.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorDtos.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorService.java
+D	server/src/main/java/com/team/dispatch/operator/Status.java
+D	server/src/main/java/com/team/dispatch/operator/dutySession/DutySession.java
+D	server/src/main/java/com/team/dispatch/operator/dutySession/DutySessionDao.java
+D	server/src/main/java/com/team/dispatch/operator/location/Location.java
+D	server/src/main/java/com/team/dispatch/operator/location/LocationDao.java
+M	server/src/main/resources/db/migration/V1__schema.sql
+M	server/src/main/resources/db/migration/V3__procedures.sql
+M	server/src/main/resources/db/migration/V5__seed.sql
+D	server/src/main/resources/db/migration/V6__make_current_locations_lat_lng_nullable.sql
+D	server/src/main/resources/db/migration/V7__drop_operators_last_seen_at.sql
+
+--- Branch: origin/Concurrency-Proof ---
+M	README.md
+D	database/perf/volume_generator.sql
+M	database/proofs/constraint_rejects_duplicate.sql
+A	database/proofs/drift_checks.sql
+M	database/proofs/zero_double_assignment.sql
+M	docs/decision_log.md
+M	docs/design_notes.md
+A	server/src/main/java/com/team/dispatch/admin/IntegrityCheckController.java
+A	server/src/main/java/com/team/dispatch/admin/IntegrityCheckDao.java
+A	server/src/main/java/com/team/dispatch/admin/IntegrityCheckDtos.java
+A	server/src/main/java/com/team/dispatch/admin/IntegrityCheckService.java
+M	server/src/main/java/com/team/dispatch/admin/SystemConfigDao.java
+M	server/src/main/java/com/team/dispatch/assignment/AssignmentDao.java
+M	server/src/main/resources/db/migration/V1__schema.sql
+M	server/src/main/resources/db/migration/V2__seed_priority_config.sql
+M	server/src/main/resources/db/migration/V3__procedures.sql
+M	server/src/main/resources/db/migration/V5__seed.sql
+A	server/src/main/resources/db/migration/V8__integrity_constraints_and_triggers.sql
+A	server/src/test/java/com/team/dispatch/admin/IntegrityCheckControllerTest.java
+A	server/src/test/java/com/team/dispatch/admin/IntegrityCheckServiceTest.java
+M	tests/concurrency/README.md
+M	tests/concurrency/concurrency_test.py
+A	tests/concurrency/stub_procedures.sql
+
+--- Branch: origin/Operator-lifecycle ---
+D	database/perf/volume_generator.sql
+M	server/src/main/resources/db/migration/V1__schema.sql
+M	server/src/main/resources/db/migration/V3__procedures.sql
+M	server/src/main/resources/db/migration/V5__seed.sql
+
+--- Branch: origin/assignment-engine ---
+A	server/src/main/java/com/team/dispatch/assignment/AssignmentStatus.java
+M	server/src/main/resources/db/migration/V3__procedures.sql
+
+--- Branch: origin/auth ---
+D	database/perf/volume_generator.sql
+M	server/pom.xml
+D	server/src/main/java/com/team/dispatch/admin/SystemConfigDao.java
+D	server/src/main/java/com/team/dispatch/assignment/AssignmentController.java
+D	server/src/main/java/com/team/dispatch/assignment/AssignmentDao.java
+D	server/src/main/java/com/team/dispatch/assignment/AssignmentDtos.java
+D	server/src/main/java/com/team/dispatch/assignment/AssignmentService.java
+D	server/src/main/java/com/team/dispatch/auth/AuthController.java
+D	server/src/main/java/com/team/dispatch/auth/AuthDtos.java
+D	server/src/main/java/com/team/dispatch/auth/AuthService.java
+M	server/src/main/java/com/team/dispatch/auth/JwtService.java
+D	server/src/main/java/com/team/dispatch/auth/User.java
+D	server/src/main/java/com/team/dispatch/auth/UserDao.java
+A	server/src/main/java/com/team/dispatch/common/.gitkeep
+D	server/src/main/java/com/team/dispatch/common/ApiException.java
+D	server/src/main/java/com/team/dispatch/common/GlobalExceptionHandler.java
+M	server/src/main/java/com/team/dispatch/config/SecurityConfig.java
+A	server/src/main/java/com/team/dispatch/incident/.gitkeep
+D	server/src/main/java/com/team/dispatch/incident/Incident.java
+D	server/src/main/java/com/team/dispatch/incident/IncidentController.java
+D	server/src/main/java/com/team/dispatch/incident/IncidentDao.java
+D	server/src/main/java/com/team/dispatch/incident/IncidentDtos.java
+D	server/src/main/java/com/team/dispatch/incident/IncidentService.java
+D	server/src/main/java/com/team/dispatch/operator/Operator.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorController.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorDao.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorDtos.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorService.java
+D	server/src/main/java/com/team/dispatch/operator/Status.java
+D	server/src/main/java/com/team/dispatch/operator/dutySession/DutySession.java
+D	server/src/main/java/com/team/dispatch/operator/dutySession/DutySessionDao.java
+D	server/src/main/java/com/team/dispatch/operator/location/Location.java
+D	server/src/main/java/com/team/dispatch/operator/location/LocationDao.java
+M	server/src/main/resources/db/migration/V1__schema.sql
+A	server/src/main/resources/db/migration/V2__procedures.sql
+D	server/src/main/resources/db/migration/V2__seed_priority_config.sql
+D	server/src/main/resources/db/migration/V3__procedures.sql
+A	server/src/main/resources/db/migration/V3__triggers.sql
+A	server/src/main/resources/db/migration/V4__seed.sql
+D	server/src/main/resources/db/migration/V4__triggers.sql
+D	server/src/main/resources/db/migration/V5__seed.sql
+D	server/src/main/resources/db/migration/V6__make_current_locations_lat_lng_nullable.sql
+D	server/src/main/resources/db/migration/V7__drop_operators_last_seen_at.sql
+
+--- Branch: origin/db-schema ---
+D	database/perf/volume_generator.sql
+M	server/pom.xml
+D	server/src/main/java/com/team/dispatch/admin/SystemConfigDao.java
+D	server/src/main/java/com/team/dispatch/assignment/AssignmentController.java
+D	server/src/main/java/com/team/dispatch/assignment/AssignmentDao.java
+D	server/src/main/java/com/team/dispatch/assignment/AssignmentDtos.java
+D	server/src/main/java/com/team/dispatch/assignment/AssignmentService.java
+M	server/src/main/java/com/team/dispatch/auth/AuthController.java
+M	server/src/main/java/com/team/dispatch/auth/AuthDtos.java
+M	server/src/main/java/com/team/dispatch/auth/AuthService.java
+M	server/src/main/java/com/team/dispatch/config/SecurityConfig.java
+A	server/src/main/java/com/team/dispatch/incident/.gitkeep
+D	server/src/main/java/com/team/dispatch/incident/Incident.java
+D	server/src/main/java/com/team/dispatch/incident/IncidentController.java
+D	server/src/main/java/com/team/dispatch/incident/IncidentDao.java
+D	server/src/main/java/com/team/dispatch/incident/IncidentDtos.java
+D	server/src/main/java/com/team/dispatch/incident/IncidentService.java
+D	server/src/main/java/com/team/dispatch/operator/Operator.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorController.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorDao.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorDtos.java
+D	server/src/main/java/com/team/dispatch/operator/OperatorService.java
+D	server/src/main/java/com/team/dispatch/operator/Status.java
+D	server/src/main/java/com/team/dispatch/operator/dutySession/DutySession.java
+D	server/src/main/java/com/team/dispatch/operator/dutySession/DutySessionDao.java
+D	server/src/main/java/com/team/dispatch/operator/location/Location.java
+D	server/src/main/java/com/team/dispatch/operator/location/LocationDao.java
+M	server/src/main/resources/db/migration/V1__schema.sql
+A	server/src/main/resources/db/migration/V2__dispatch_tables.sql
+D	server/src/main/resources/db/migration/V2__seed_priority_config.sql
+M	server/src/main/resources/db/migration/V3__procedures.sql
+M	server/src/main/resources/db/migration/V5__seed.sql
+D	server/src/main/resources/db/migration/V6__make_current_locations_lat_lng_nullable.sql
+D	server/src/main/resources/db/migration/V7__drop_operators_last_seen_at.sql
+
+--- Branch: origin/feat/m5-citizens-incidents ---
+D	database/perf/volume_generator.sql
+M	server/src/main/java/com/team/dispatch/incident/IncidentService.java
+M	server/src/main/resources/db/migration/V5__seed.sql
+
+=== PROJECT FILE TREE ===
+repo_context.txt
+.gitignore
+README.md
+api-docs/openapi.json
+api-docs/postman_collection.json
+database/erd/dispatch_erd.drawio
+database/erd/dispatch_erd.png
+database/perf/volume_generator.sql
+database/proofs/constraint_rejects_duplicate.sql
+database/proofs/zero_double_assignment.sql
+docker-compose.yml
+docs/decision_log.md
+docs/design_notes.md
+part-b-shark-tank/business_summary.md
+part-b-shark-tank/decision_log.md
+part-b-shark-tank/erd.drawio
+part-b-shark-tank/growth_plan.md
+part-b-shark-tank/queries.sql
+part-b-shark-tank/requirements.md
+part-b-shark-tank/schema.sql
+part-b-shark-tank/seed.sql
+server/pom.xml
+server/src/main/java/com/team/dispatch/DispatchApplication.java
+server/src/main/java/com/team/dispatch/admin/SystemConfigDao.java
+server/src/main/java/com/team/dispatch/assignment/.gitkeep
+server/src/main/java/com/team/dispatch/assignment/AssignmentController.java
+server/src/main/java/com/team/dispatch/assignment/AssignmentDao.java
+server/src/main/java/com/team/dispatch/assignment/AssignmentDtos.java
+server/src/main/java/com/team/dispatch/assignment/AssignmentService.java
+server/src/main/java/com/team/dispatch/auth/AuthController.java
+server/src/main/java/com/team/dispatch/auth/AuthDtos.java
+server/src/main/java/com/team/dispatch/auth/AuthService.java
+server/src/main/java/com/team/dispatch/auth/JwtAuthFilter.java
+server/src/main/java/com/team/dispatch/auth/JwtService.java
+server/src/main/java/com/team/dispatch/auth/Role.java
+server/src/main/java/com/team/dispatch/auth/User.java
+server/src/main/java/com/team/dispatch/auth/UserDao.java
+server/src/main/java/com/team/dispatch/common/ApiException.java
+server/src/main/java/com/team/dispatch/common/GlobalExceptionHandler.java
+server/src/main/java/com/team/dispatch/config/OpenApiConfig.java
+server/src/main/java/com/team/dispatch/config/SecurityConfig.java
+server/src/main/java/com/team/dispatch/config/StartupLinks.java
+server/src/main/java/com/team/dispatch/incident/Incident.java
+server/src/main/java/com/team/dispatch/incident/IncidentController.java
+server/src/main/java/com/team/dispatch/incident/IncidentDao.java
+server/src/main/java/com/team/dispatch/incident/IncidentDtos.java
+server/src/main/java/com/team/dispatch/incident/IncidentService.java
+server/src/main/java/com/team/dispatch/operator/.gitkeep
+server/src/main/java/com/team/dispatch/operator/Operator.java
+server/src/main/java/com/team/dispatch/operator/OperatorController.java
+server/src/main/java/com/team/dispatch/operator/OperatorDao.java
+server/src/main/java/com/team/dispatch/operator/OperatorDtos.java
+server/src/main/java/com/team/dispatch/operator/OperatorService.java
+server/src/main/java/com/team/dispatch/operator/Status.java
+server/src/main/java/com/team/dispatch/operator/dutySession/DutySession.java
+server/src/main/java/com/team/dispatch/operator/dutySession/DutySessionDao.java
+server/src/main/java/com/team/dispatch/operator/location/Location.java
+server/src/main/java/com/team/dispatch/operator/location/LocationDao.java
+server/src/main/resources/application-local.properties.example
+server/src/main/resources/application.properties
+server/src/main/resources/db/migration/V1__schema.sql
+server/src/main/resources/db/migration/V2__seed_priority_config.sql
+server/src/main/resources/db/migration/V3__procedures.sql
+server/src/main/resources/db/migration/V4__triggers.sql
+server/src/main/resources/db/migration/V5__seed.sql
+server/src/main/resources/db/migration/V6__make_current_locations_lat_lng_nullable.sql
+server/src/main/resources/db/migration/V7__drop_operators_last_seen_at.sql
+tests/concurrency/README.md
+tests/concurrency/concurrency_test.py
+
+=== SOURCE & CONFIG FILE CONTENTS ===
+
+--- FILE: README.md ---
+## How to run
+
+You need **Java 17+** and **MySQL 8.0 or newer**. Get MySQL in either of the two ways below, whichever is easier for you. They give the same result.
+
+### Step 1: Start the database (pick ONE)
+
+#### Option A: Docker (if you have Docker Desktop)
+Open Docker Desktop, then run this in the project root:
+```bash
+docker compose up -d      # start MySQL (first time takes a minute)
+docker compose ps         # wait until it says "healthy"
+```
+Useful later:
+```bash
+docker compose stop       # stop it (data is kept)
+docker compose start      # start it again
+docker compose down -v    # delete everything and start clean (then run "up -d" again)
+```
+
+> **Do you also have MySQL / Workbench installed on your computer?**
+> Then port 3306 is probably taken and Docker will fail with *"ports are not available"*.
+> Run Docker's MySQL on port 3307 instead:
+> 1. Create a file named `.env` in the project root containing exactly one line (no quotes, no spaces):
+>    ```
+>    DB_PORT=3307
+>    ```
+>    
+> 2. Run `docker compose down` and then `docker compose up -d`.
+> 3. Tell the server to use port 3307 (see "Using different settings" below).
+>
+> Or skip Docker and use Option B with your installed MySQL.
+
+#### Option B: MySQL installed on your computer (Workbench)
+Open Workbench (or any MySQL client), connect as `root`, and run:
+```sql
+CREATE DATABASE dispatch;
+CREATE USER 'dispatch'@'%' IDENTIFIED BY 'dispatch';
+GRANT ALL PRIVILEGES ON dispatch.* TO 'dispatch'@'%';
+```
+You only do this once. To start clean later: `DROP DATABASE dispatch;` and run the first line again.
+
+### Step 2: Run the server
+Open the project in IntelliJ and run `DispatchApplication`
+(or, from the `server` folder: `mvn spring-boot:run`).
+
+
+### Using different settings? (only if the defaults don't fit)
+The defaults are database `dispatch`, user `dispatch`, password `dispatch`, port `3306`.
+If yours are different (for example Docker on port 3307, or another password):
+1. In `server/src/main/resources/`, copy `application-local.properties.example`
+   to `application-local.properties` and fill in your values. For Docker on 3307, the URL becomes:
+   ```
+   spring.datasource.url=jdbc:mysql://localhost:3307/dispatch?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false
+   ```
+2. In IntelliJ: Run > Edit Configurations > `DispatchApplication` > **Active profiles**: `local`
+
+Both files (`.env` and `application-local.properties`) are git-ignored, so your settings stay on your machine.
+
+### Common problems
+| Problem | Fix |
+|---|---|
+| `Access denied for user` | Wrong username or password. Check Step 1 (Option B) or your local file |
+| `Communications link failure` / connection refused | MySQL isn't running, or the port is different from 3306 |
+| Docker: *"ports are not available"* / port 3306 in use | You also have MySQL installed. Use `DB_PORT=3307` in `.env` (see the note under Option A), or use Option B |
+| Docker fails with *"failed to read .env"* | The `.env` file must contain only `DB_PORT=3307`, with no quotes or extra text |
+| Server connects but you see the wrong data | It is connected to your installed MySQL (3306), not Docker (3307). Check the port in `application-local.properties` and that the `local` profile is active |
+| Your local settings are ignored | The `local` profile isn't active in IntelliJ |
+
+--- FILE: api-docs/openapi.json ---
+{}
+
+
+--- FILE: api-docs/postman_collection.json ---
+{}
+
+
+--- FILE: database/perf/volume_generator.sql ---
+-- volume_generator.sql
+-- ------------------------------------------------------------------
+-- Fills a database with enough data to make index timings meaningful.
+--
+-- Run it on a FRESH database, after all the migrations, for example:
+--   mysql -u root -p dispatch_perf < volume_generator.sql
+-- Never run it on the database you use for development. It adds about 110k users.
+--
+-- Default output (change the SET lines below to resize):
+--   10,000 citizens        reporters for the incidents
+--   100,000 operators      users (role 'operator') + operators + current_locations
+--                          60% available, 10% busy, 30% off_duty
+--   ~51,000 incidents      one active incident (assigned/arrived) per busy operator,
+--                          40,000 resolved, 1,000 pending
+--   ~170,000 duty_sessions an open shift per on-duty operator + one closed shift each
+--
+-- Everything sits inside the same Alexandria area as V5__seed.sql
+-- (lat 31.10 .. 31.32, lng 29.80 .. 30.10).
+--
+-- The data is consistent, so integrity checks pass on it:
+--   * every busy operator has exactly one active incident, and nobody else has one
+--   * timestamps follow the lifecycle: created < assigned < arrived < resolved < now
+--   * an arrived operator is standing at the incident
+--
+-- Incidents are inserted as 'pending' and then moved forward with UPDATEs
+-- (pending -> assigned -> arrived -> resolved), the same path real incidents take.
+-- That keeps the generator working with the integrity triggers and CHECK constraints
+-- (V8 on the Concurrency-Proof branch), which only allow new incidents in 'pending'
+-- and one step forward at a time.
+--
+-- The data is deterministic: values come from RAND(n) with a fixed seed per row,
+-- so two runs on fresh databases produce the same rows (only NOW() differs).
+--
+-- Generated accounts use emails ending in @perf.local and the seed's dev password
+-- (password123), so they can also be used for API load tests.
+--
+-- @gen_resolved must not exceed @gen_operators: each resolved incident gets its own
+-- operator, so the unique active-operator index never sees two at once.
+-- ------------------------------------------------------------------
+
+SET @gen_citizens  = 10000;
+SET @gen_operators = 100000;
+SET @gen_resolved  = 40000;
+SET @gen_pending   = 1000;
+SET @status_off    = 'off_duty';
+SET @dev_hash      = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
+DROP PROCEDURE IF EXISTS perf_generate;
+
+DELIMITER $$
+
+CREATE PROCEDURE perf_generate()
+BEGIN
+    DECLARE v_max      INT;
+    DECLARE v_base     BIGINT;  -- incident ids: active = base + n,
+    DECLARE v_res_base BIGINT;  -- resolved = res_base + n,
+    DECLARE v_pen_base BIGINT;  -- pending  = pen_base + n
+
+    IF EXISTS (SELECT 1 FROM users WHERE email LIKE '%@perf.local') THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Volume data already present (@perf.local users). Use a fresh database.';
+    END IF;
+    IF @gen_resolved > @gen_operators OR @gen_operators % 13 = 0 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = '@gen_resolved must not exceed @gen_operators, and @gen_operators must not be a multiple of 13.';
+    END IF;
+
+    -- A numbers table 1..max, used by every INSERT below.
+    SET v_max = GREATEST(@gen_citizens, @gen_operators, @gen_resolved, @gen_pending);
+    SET SESSION cte_max_recursion_depth = v_max + 1;
+    DROP TEMPORARY TABLE IF EXISTS perf_seq;
+    CREATE TEMPORARY TABLE perf_seq (n INT NOT NULL PRIMARY KEY);
+    INSERT INTO perf_seq
+    WITH RECURSIVE s (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM s WHERE n < v_max)
+    SELECT n FROM s;
+
+    -- 1. Citizens -----------------------------------------------------
+    INSERT INTO users (role, full_name, email, password_hash, phone)
+    SELECT 'citizen', CONCAT('Perf Citizen ', n), CONCAT('perf_citizen_', n, '@perf.local'),
+           @dev_hash, CONCAT('011', LPAD(n, 8, '0'))
+    FROM perf_seq WHERE n <= @gen_citizens;
+
+    DROP TEMPORARY TABLE IF EXISTS perf_citizens;
+    CREATE TEMPORARY TABLE perf_citizens (n INT NOT NULL PRIMARY KEY, user_id BIGINT NOT NULL);
+    INSERT INTO perf_citizens
+    SELECT s.n, u.id FROM perf_seq s
+    JOIN users u ON u.email = CONCAT('perf_citizen_', s.n, '@perf.local')
+    WHERE s.n <= @gen_citizens;
+
+    -- 2. Operators: user rows first (the role trigger checks them) -----
+    INSERT INTO users (role, full_name, email, password_hash, phone)
+    SELECT 'operator', CONCAT('Perf Unit ', n), CONCAT('perf_op_', n, '@perf.local'),
+           @dev_hash, CONCAT('012', LPAD(n, 8, '0'))
+    FROM perf_seq WHERE n <= @gen_operators;
+
+    -- n -> user_id, status and position, decided once so every table agrees.
+    DROP TEMPORARY TABLE IF EXISTS perf_ops;
+    CREATE TEMPORARY TABLE perf_ops (
+        n         INT          NOT NULL PRIMARY KEY,
+        user_id   BIGINT       NOT NULL,
+        status    VARCHAR(20)  NOT NULL,
+        latitude  DECIMAL(9,6) NOT NULL,
+        longitude DECIMAL(9,6) NOT NULL,
+        KEY (status)
+    );
+    INSERT INTO perf_ops
+    SELECT s.n, u.id,
+           CASE WHEN RAND(s.n * 7919) < 0.60 THEN 'available'
+                WHEN RAND(s.n * 7919) < 0.70 THEN 'busy'
+                ELSE @status_off END,
+           ROUND(31.10 + RAND(s.n * 104729) * 0.22, 6),
+           ROUND(29.80 + RAND(s.n * 1299709) * 0.30, 6)
+    FROM perf_seq s
+    JOIN users u ON u.email = CONCAT('perf_op_', s.n, '@perf.local')
+    WHERE s.n <= @gen_operators;
+
+    INSERT INTO operators (user_id, status, callsign)
+    SELECT user_id, status, CONCAT('PERF-', n) FROM perf_ops;
+
+    -- On-duty positions are a few seconds old; off-duty ones are 1 to 48 hours old.
+    INSERT INTO current_locations (operator_id, latitude, longitude, recorded_at)
+    SELECT user_id, latitude, longitude,
+           IF(status = @status_off,
+              NOW(3) - INTERVAL (3600 + FLOOR(RAND(n * 31) * 169200)) SECOND,
+              NOW(3) - INTERVAL FLOOR(RAND(n * 31) * 10) SECOND)
+    FROM perf_ops;
+
+    -- 3. Duty sessions: open shift for on-duty operators, one closed shift for everyone.
+    INSERT INTO duty_sessions (operator_id, started_at, ended_at)
+    SELECT user_id, NOW(3) - INTERVAL (1 + FLOOR(RAND(n * 37) * 8)) HOUR, NULL
+    FROM perf_ops WHERE status <> @status_off;
+
+    INSERT INTO duty_sessions (operator_id, started_at, ended_at)
+    SELECT user_id,
+           NOW(3) - INTERVAL (24 + FLOOR(RAND(n * 41) * 24)) HOUR,
+           NOW(3) - INTERVAL (24 + FLOOR(RAND(n * 41) * 24)) HOUR + INTERVAL 8 HOUR
+    FROM perf_ops;
+
+    -- 4. Incidents -----------------------------------------------------
+    -- Severity mix: 1: 30%, 2: 25%, 3: 20%, 4: 15%, 5: 10%.
+    -- Ids are set explicitly so each group can be found again for the UPDATEs below
+    -- (bulk inserts don't guarantee consecutive AUTO_INCREMENT values).
+    SELECT COALESCE(MAX(id), 0) INTO v_base FROM incidents;
+    SET v_res_base = v_base + @gen_operators;
+    SET v_pen_base = v_res_base + @gen_resolved;
+
+    -- 4a. Resolved history over the last 30 days, each handled by a different operator.
+    --     Done before 4b so its operators are free while passing through 'assigned'.
+    INSERT INTO incidents (id, reporter_id, severity, latitude, longitude, description, created_at)
+    SELECT v_res_base + s.n, c.user_id,
+           ELT(1 + (RAND(s.n * 73) >= 0.30) + (RAND(s.n * 73) >= 0.55)
+                 + (RAND(s.n * 73) >= 0.75) + (RAND(s.n * 73) >= 0.90), 1, 2, 3, 4, 5),
+           ROUND(31.10 + RAND(s.n * 79) * 0.22, 6),
+           ROUND(29.80 + RAND(s.n * 83) * 0.30, 6),
+           ELT(1 + s.n % 5, 'Traffic collision with injuries', 'Fire reported in a building',
+               'Person collapsed on the street', 'Gas leak smell reported', 'Fight in progress'),
+           NOW(3) - INTERVAL (7200 + FLOOR(RAND(s.n * 89) * 2584800)) SECOND
+    FROM perf_seq s
+    JOIN perf_citizens c ON c.n = 1 + (s.n * 7) % @gen_citizens
+    WHERE s.n <= @gen_resolved;
+
+    -- (n * 13) % operators gives every n a different operator, because 13 and the
+    -- default operator count share no factor.
+    UPDATE incidents i
+    JOIN perf_ops o ON o.n = 1 + ((i.id - v_res_base) * 13) % @gen_operators
+    SET i.operator_id = o.user_id,
+        i.status      = 'assigned',
+        i.assigned_at = i.created_at + INTERVAL (30 + FLOOR(RAND((i.id - v_res_base) * 61) * 270)) SECOND
+    WHERE i.id BETWEEN v_res_base + 1 AND v_res_base + @gen_resolved;
+
+    UPDATE incidents
+    SET status     = 'arrived',
+        arrived_at = assigned_at + INTERVAL (270 + FLOOR(RAND((id - v_res_base) * 67) * 900)) SECOND
+    WHERE id BETWEEN v_res_base + 1 AND v_res_base + @gen_resolved;
+
+    UPDATE incidents
+    SET status      = 'resolved',
+        resolved_at = arrived_at + INTERVAL (900 + FLOOR(RAND((id - v_res_base) * 71) * 3000)) SECOND
+    WHERE id BETWEEN v_res_base + 1 AND v_res_base + @gen_resolved;
+
+    -- 4b. One active incident per busy operator, created 10 to 40 minutes ago.
+    --     Odd n stays 'assigned' (on the way) a few hundred metres away.
+    --     Even n is 'arrived': the incident is exactly where the operator stands.
+    INSERT INTO incidents (id, reporter_id, severity, latitude, longitude, description, created_at)
+    SELECT v_base + o.n, c.user_id,
+           ELT(1 + (RAND(o.n * 43) >= 0.30) + (RAND(o.n * 43) >= 0.55)
+                 + (RAND(o.n * 43) >= 0.75) + (RAND(o.n * 43) >= 0.90), 1, 2, 3, 4, 5),
+           IF(o.n % 2 = 0, o.latitude,  ROUND(o.latitude  + (RAND(o.n * 47) - 0.5) * 0.01, 6)),
+           IF(o.n % 2 = 0, o.longitude, ROUND(o.longitude + (RAND(o.n * 53) - 0.5) * 0.01, 6)),
+           ELT(1 + o.n % 5, 'Traffic collision with injuries', 'Fire reported in a building',
+               'Person collapsed on the street', 'Gas leak smell reported', 'Fight in progress'),
+           NOW(3) - INTERVAL (600 + FLOOR(RAND(o.n * 59) * 1800)) SECOND
+    FROM perf_ops o
+    JOIN perf_citizens c ON c.n = 1 + o.n % @gen_citizens
+    WHERE o.status = 'busy';
+
+    UPDATE incidents i
+    JOIN perf_ops o ON i.id = v_base + o.n
+    SET i.operator_id = o.user_id,
+        i.status      = 'assigned',
+        i.assigned_at = i.created_at + INTERVAL 30 SECOND
+    WHERE o.status = 'busy';
+
+    UPDATE incidents
+    SET status     = 'arrived',
+        arrived_at = created_at + INTERVAL 5 MINUTE
+    WHERE id BETWEEN v_base + 1 AND v_base + @gen_operators
+      AND (id - v_base) % 2 = 0;
+
+    -- 4c. Pending backlog from the last 30 minutes.
+    INSERT INTO incidents (id, reporter_id, severity, latitude, longitude, description, created_at)
+    SELECT v_pen_base + s.n, c.user_id,
+           ELT(1 + (RAND(s.n * 97) >= 0.30) + (RAND(s.n * 97) >= 0.55)
+                 + (RAND(s.n * 97) >= 0.75) + (RAND(s.n * 97) >= 0.90), 1, 2, 3, 4, 5),
+           ROUND(31.10 + RAND(s.n * 101) * 0.22, 6),
+           ROUND(29.80 + RAND(s.n * 103) * 0.30, 6),
+           ELT(1 + s.n % 5, 'Traffic collision with injuries', 'Fire reported in a building',
+               'Person collapsed on the street', 'Gas leak smell reported', 'Fight in progress'),
+           NOW(3) - INTERVAL FLOOR(RAND(s.n * 107) * 1800) SECOND
+    FROM perf_seq s
+    JOIN perf_citizens c ON c.n = 1 + (s.n * 11) % @gen_citizens
+    WHERE s.n <= @gen_pending;
+
+    DROP TEMPORARY TABLE perf_seq;
+    DROP TEMPORARY TABLE perf_citizens;
+    DROP TEMPORARY TABLE perf_ops;
+END$$
+
+DELIMITER ;
+
+CALL perf_generate();
+DROP PROCEDURE perf_generate;
+
+-- Fresh statistics so the optimizer sees the real table sizes.
+ANALYZE TABLE users, operators, current_locations, duty_sessions, incidents;
+
+-- Summary
+SELECT 'users'             AS table_name, COUNT(*) AS row_count FROM users
+UNION ALL SELECT 'operators',         COUNT(*) FROM operators
+UNION ALL SELECT 'current_locations', COUNT(*) FROM current_locations
+UNION ALL SELECT 'duty_sessions',     COUNT(*) FROM duty_sessions
+UNION ALL SELECT 'incidents',         COUNT(*) FROM incidents;
+
+SELECT status, COUNT(*) AS operators FROM operators GROUP BY status ORDER BY status;
+SELECT status, COUNT(*) AS incidents FROM incidents GROUP BY status ORDER BY status;
+
+
+--- FILE: database/proofs/constraint_rejects_duplicate.sql ---
+-- constraint_rejects_duplicate.sql
+
+
+--- FILE: database/proofs/zero_double_assignment.sql ---
+-- zero_double_assignment.sql
+
+
+--- FILE: docker-compose.yml ---
+# Optional: runs MySQL 8.0 for the dispatch project.
+# Anyone who already has MySQL 8.0+ (Workbench, local install) can ignore this file.
+#
+# Start:        docker compose up -d
+# Stop:         docker compose stop
+# Wipe + reset: docker compose down -v   (then: docker compose up -d)
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: dispatch-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-dispatch}
+      MYSQL_USER: ${DB_USER:-dispatch}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-dispatch}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    command: --default-time-zone=+00:00
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:
+
+
+--- FILE: docs/decision_log.md ---
+# decision_log.md
+
+TODO
+
+
+--- FILE: docs/design_notes.md ---
+# design_notes.md
+
+TODO
+
+
+--- FILE: part-b-shark-tank/business_summary.md ---
+# business_summary.md
+
+TODO
+
+
+--- FILE: part-b-shark-tank/decision_log.md ---
+# decision_log.md
+
+TODO
+
+
+--- FILE: part-b-shark-tank/growth_plan.md ---
+# growth_plan.md
+
+TODO
+
+
+--- FILE: part-b-shark-tank/queries.sql ---
+-- queries.sql
+
+
+--- FILE: part-b-shark-tank/requirements.md ---
+# requirements.md
+
+TODO
+
+
+--- FILE: part-b-shark-tank/schema.sql ---
+-- schema.sql
+
+
+--- FILE: part-b-shark-tank/seed.sql ---
+-- seed.sql
+
+
+--- FILE: server/pom.xml ---
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/> <!-- lookup parent from repository -->
+    </parent>
+    <groupId>com.team</groupId>
+    <artifactId>dispatch</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <name>server</name>
+    <description>server</description>
+    <url/>
+    <licenses>
+        <license/>
+    </licenses>
+    <developers>
+        <developer/>
+    </developers>
+    <scm>
+        <connection/>
+        <developerConnection/>
+        <tag/>
+        <url/>
+    </scm>
+    <properties>
+        <java.version>25</java.version>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-flyway-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-jdbc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-api</artifactId>
+            <version>0.12.6</version>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-impl</artifactId>
+            <version>0.12.6</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt-jackson</artifactId>
+            <version>0.12.6</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.0.3</version>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
+
+
+--- FILE: server/src/main/java/com/team/dispatch/DispatchApplication.java ---
+// DispatchApplication.java
+package com.team.dispatch;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class DispatchApplication {
+
+    public static void main(String[] args) {
+        SpringApplication.run(DispatchApplication.class, args);
+    }
+
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/admin/SystemConfigDao.java ---
+package com.team.dispatch.admin;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public class SystemConfigDao {
+    private final JdbcTemplate jdbcTemplate ;
+
+    public SystemConfigDao(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    public Optional<String> findValue(String key){
+        String sql = "SELECT config_value from system_config where config_key = ?" ;
+        return jdbcTemplate.query(sql, (rs,rowNum) -> rs.getString("config_value")).stream().findFirst() ;
+    }
+
+    public int getInt(String key , int defaultValue){
+        return findValue(key).map(val -> {
+            try {
+                return Integer.parseInt(val.trim()) ;
+            } catch (NumberFormatException _ ){
+                return defaultValue ;
+            }
+        }).orElse(defaultValue) ;
+    }
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/assignment/AssignmentController.java ---
+package com.team.dispatch.assignment;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin")
+public class AssignmentController {
+
+    private final AssignmentService assignmentService ;
+
+    public AssignmentController(AssignmentService assignmentService) {
+        this.assignmentService = assignmentService;
+    }
+
+    @GetMapping("/queue")
+    @ResponseStatus(HttpStatus.OK)
+    public List<AssignmentDtos.QueueItemResponse> getQueue(){
+        return assignmentService.getPendingQueue() ;
+    }
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/assignment/AssignmentDao.java ---
+package com.team.dispatch.assignment;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+import java.sql.CallableStatement;
+import java.sql.Types;
+import java.util.List;
+
+import static com.team.dispatch.assignment.AssignmentDtos.*;
+
+@Repository
+public class AssignmentDao {
+    private final JdbcTemplate jdbcTemplate;
+
+    public AssignmentDao(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
+    }
+
+    private final RowMapper<QueueItemResponse> QUEUE_ROW_MAPPER = (rs, rowCount) -> new QueueItemResponse(
+            rs.getLong("id"),
+            rs.getLong("reporter_id"),
+            rs.getInt("severity"),
+            rs.getBigDecimal("base_weight"),
+            rs.getBigDecimal("latitude"),
+            rs.getBigDecimal("longitude"),
+            rs.getString("description"),
+            rs.getTimestamp("created_at").toLocalDateTime(),
+            rs.getDouble("wait_seconds"),
+            rs.getBigDecimal("effective_priority")
+    );
+
+    public List<QueueItemResponse> findPendingQueue() {
+        String sql = """
+                SELECT i.id,
+                i.reporter_id,
+                i.severity,
+                sw.weight AS base_weight,
+                i.latitude,
+                i.longitude,
+                i.description,
+                i.created_at,
+                ROUND(TIMESTAMPDIFF(MICROSECOND,i.created_at,NOW(3))/1000000.0,2) AS wait_seconds,
+                ( sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0)* CAST(sc.config_value AS DECIMAL(10, 4)),2) AS effective_priority
+                FROM incidents i
+                JOIN severity_weights sw ON sw.severity = i.severity
+                CROSS JOIN system_config sc
+                WHERE i.status = 'pending' AND sc.config_key = 'aging_rate_per_min'
+                ORDER BY effective_priority DESC, i.created_at ASC, i.id ASC
+                """;
+        return jdbcTemplate.query(sql, QUEUE_ROW_MAPPER);
+    }
+
+    public AssignmentResult assignNextItem(int maxCandidates) {
+        return jdbcTemplate.execute(
+                con -> {
+                    var cs = con.prepareCall("{CALL assign_next_incident(?,?,?,?)}");
+                    cs.setInt(1, maxCandidates);
+                    cs.registerOutParameter(2, Types.BIGINT);
+                    cs.registerOutParameter(3, Types.BIGINT);
+                    cs.registerOutParameter(4, Types.VARCHAR);
+                    return cs;
+                },
+                (CallableStatement cs) -> {
+                    cs.execute();
+                    Long incidentId = cs.getObject(2, Long.class);
+                    Long operatorId = cs.getObject(3, Long.class);
+                    String status = cs.getString(4);
+                    return new AssignmentResult(incidentId, operatorId, status);
+                }
+        );
+    }
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/assignment/AssignmentDtos.java ---
+package com.team.dispatch.assignment;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+public class AssignmentDtos {
+    private AssignmentDtos() {
+    }
+
+    public record QueueItemResponse(
+            long id,
+            long reporterId,
+            int severity,
+            BigDecimal baseWeight,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            String description,
+            LocalDateTime createdAt,
+            double waitSeconds,
+            BigDecimal effectivePriority
+    ) {
+    }
+
+    public record AssignmentResult(Long incidentId, Long operatorId, String status) {
+
+    }
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/assignment/AssignmentService.java ---
+package com.team.dispatch.assignment;
+
+import com.team.dispatch.admin.SystemConfigDao;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+import static com.team.dispatch.assignment.AssignmentDtos.*;
+
+@Service
+public class AssignmentService {
+    private static final String CANDIDATE_LIMIT_KEY = "candidate_limit";
+    private static final int DEFAULT_MAX_CANDIDATES = 5;
+
+    private final AssignmentDao assignmentDao;
+    private final SystemConfigDao systemConfigDao;
+
+    public AssignmentService(AssignmentDao assignmentDao, SystemConfigDao systemConfigDao) {
+        this.assignmentDao = assignmentDao;
+        this.systemConfigDao = systemConfigDao;
+    }
+
+    public List<QueueItemResponse> getPendingQueue() {
+        return assignmentDao.findPendingQueue();
+    }
+
+    public AssignmentResult triggerAssignment() {
+        return assignmentDao.assignNextItem(systemConfigDao.getInt(CANDIDATE_LIMIT_KEY, DEFAULT_MAX_CANDIDATES));
+    }
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/auth/AuthController.java ---
+package com.team.dispatch.auth;
+
+import com.team.dispatch.auth.AuthDtos.AuthResponse;
+import com.team.dispatch.auth.AuthDtos.MeResponse;
+import com.team.dispatch.auth.AuthDtos.LoginRequest;
+import com.team.dispatch.auth.AuthDtos.SignupRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
+
+    @PostMapping("/signup")
+    @ResponseStatus(HttpStatus.CREATED) // this will return (201 Created) instead of (200 OK)
+    public AuthResponse signup(@Valid @RequestBody SignupRequest request) {
+        return authService.signup(request);
+    }
+
+    @PostMapping("/login")
+    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
+        return authService.login(request);
+    }
+
+    @GetMapping("/me")
+    public MeResponse me(Authentication authentication) {
+        long userId = (Long) authentication.getPrincipal();
+        return authService.getCurrentUser(userId);
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/auth/AuthDtos.java ---
+package com.team.dispatch.auth;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public final class AuthDtos {
+
+    public record SignupRequest(
+            @NotBlank @Size(max = 120) String fullName,
+            @NotBlank @Email @Size(max = 255) String email,
+            @NotBlank @Size(min = 8, max = 72) String password,
+            @Size(max = 30) String phone) {
+    }
+
+    public record LoginRequest(
+            @NotBlank String email,
+            @NotBlank String password) {
+    }
+
+    public record AuthResponse(
+            String token,
+            long userId,
+            Role role,
+            String fullName) {
+    }
+
+    public record MeResponse(
+            long id,
+            String email,
+            String role) {
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/auth/AuthService.java ---
+package com.team.dispatch.auth;
+
+import com.team.dispatch.auth.AuthDtos.AuthResponse;
+import com.team.dispatch.auth.AuthDtos.LoginRequest;
+import com.team.dispatch.auth.AuthDtos.SignupRequest;
+import com.team.dispatch.auth.AuthDtos.MeResponse;
+import com.team.dispatch.common.ApiException;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+public class AuthService {
+
+    private final UserDao userDao;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+
+    public AuthService(UserDao userDao, PasswordEncoder passwordEncoder, JwtService jwtService) {
+        this.userDao = userDao;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
+    }
+
+    public AuthResponse signup(SignupRequest request) {
+        String email = request.email().trim().toLowerCase();
+        String fullName = request.fullName().trim();
+        String phone = (request.phone() == null || request.phone().isBlank()) ? null : request.phone().trim();
+        String hash = passwordEncoder.encode(request.password());
+
+        long id;
+        try {
+            id = userDao.insert(Role.CITIZEN, fullName, email, hash, phone);
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "Email is already registered");
+        }
+
+        String token = jwtService.generateToken(id, Role.CITIZEN.dbValue());
+        return new AuthResponse(token, id, Role.CITIZEN, fullName);
+    }
+
+    public AuthResponse login(LoginRequest request) {
+        String email = request.email().trim().toLowerCase();
+
+        User user = userDao.findByEmail(email)
+                .filter(u -> passwordEncoder.matches(request.password(), u.passwordHash()))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid email or password"));
+
+        String token = jwtService.generateToken(user.id(), user.role().dbValue());
+        return new AuthResponse(token, user.id(), user.role(), user.fullName());
+    }
+
+    public MeResponse getCurrentUser(long userId) {
+        var user = userDao.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User not found"));
+
+        return new AuthDtos.MeResponse(
+                user.id(),
+                user.email(),
+                Role.fromDb(String.valueOf(user.role())).name()
+        );
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/auth/JwtAuthFilter.java ---
+package com.team.dispatch.auth;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.List;
+
+public class JwtAuthFilter extends OncePerRequestFilter {
+
+    private final JwtService jwtService;
+
+    public JwtAuthFilter(JwtService jwtService) {
+        this.jwtService = jwtService;
+    }
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request,
+                                    HttpServletResponse response,
+                                    FilterChain chain) throws ServletException, IOException {
+        String header = request.getHeader("Authorization");
+
+        if (header != null
+                && header.startsWith("Bearer ")
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+            String token = header.substring(7).trim();
+            if (!token.isEmpty()) {
+                try {
+                    Claims claims = jwtService.parse(token);
+                    String subject = claims.getSubject();
+                    String roleValue = claims.get("role", String.class);
+
+                    if (subject == null || subject.isBlank() || roleValue == null || roleValue.isBlank()) {
+                        throw new IllegalArgumentException("Missing required token claims");
+                    }
+
+                    long userId = Long.parseLong(subject);
+                    Role role = Role.fromDb(roleValue);
+
+                    var authentication = new UsernamePasswordAuthenticationToken(
+                            userId,
+                            null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + role.name()))
+                    );
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                } catch (JwtException | IllegalArgumentException e) {
+                    SecurityContextHolder.clearContext(); // invalid or expired token
+                }
+            }
+        }
+        chain.doFilter(request, response);
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/auth/JwtService.java ---
+package com.team.dispatch.auth;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
+import java.util.concurrent.TimeUnit;
+
+@Service
+public class JwtService {
+
+    private final SecretKey key;
+    private final long expirationMs;
+
+    public JwtService(@Value("${jwt.secret}") String secret,
+                      @Value("${jwt.expiration-hours}") long expirationHours) {
+        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        this.expirationMs = TimeUnit.HOURS.toMillis(expirationHours);
+    }
+
+    public String generateToken(long userId, String role) {
+        Date now = new Date();
+        return Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim("role", role)
+                .issuedAt(now)
+                .expiration(new Date(now.getTime() + expirationMs))
+                .signWith(key)
+                .compact();
+    }
+
+    // Throws JwtException if the token is invalid, tampered with or expired.
+    public Claims parse(String token) {
+        return Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/auth/Role.java ---
+package com.team.dispatch.auth;
+
+public enum Role {
+    CITIZEN, OPERATOR, ADMIN;
+
+    public String dbValue() {
+        return name().toLowerCase();
+    }
+
+    public static Role fromDb(String value) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Role value cannot be null or blank");
+        }
+        return Role.valueOf(value.trim().toUpperCase());
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/auth/User.java ---
+package com.team.dispatch.auth;
+
+// One row of the users table
+// in the UserDao we will need to map each tuple from the database to a User record using the UserMapper
+public record User(
+        long id,
+        Role role,
+        String fullName,
+        String email,
+        String passwordHash,
+        String phone) {
+}
+
+
+// Why User is not in AuthDtos?
+// because it represents a row in the database table, it never travels to the client side
+// the UserDao returns it so that the service can use it
+// so it has a different purpose from DTOs
+
+--- FILE: server/src/main/java/com/team/dispatch/auth/UserDao.java ---
+package com.team.dispatch.auth;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class UserDao {
+
+    private final JdbcTemplate jdbc;
+    private final UserRowMapper userRowMapper = new UserRowMapper();
+
+    public UserDao(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    // Turns one row of the users table into one User object
+    private static class UserRowMapper implements RowMapper<User> {
+        @Override
+        public User mapRow(ResultSet rs, int rowNum) throws SQLException {
+            long id = rs.getLong("id");
+            Role role = Role.fromDb(rs.getString("role"));
+            String fullName = rs.getString("full_name");
+            String email = rs.getString("email");
+            String passwordHash = rs.getString("password_hash");
+            String phone = rs.getString("phone");   // null if the column is NULL
+            return new User(id, role, fullName, email, passwordHash, phone);
+        }
+    }
+
+    public Optional<User> findByEmail(String email) {
+        String sql = "SELECT id, role, full_name, email, password_hash, phone FROM users WHERE email = ?";
+        List<User> users = jdbc.query(sql, userRowMapper, email);
+        if (users.isEmpty())
+            return Optional.empty();
+
+        return Optional.of(users.getFirst());
+    }
+
+    public Optional<User> findById(long id) {
+        String sql = "SELECT id, role, full_name, email, password_hash, phone FROM users WHERE id = ?";
+        List<User> users = jdbc.query(sql, userRowMapper, id);
+        if (users.isEmpty())
+            return Optional.empty();
+
+        return Optional.of(users.getFirst());
+    }
+
+    public long insert(Role role, String fullName, String email, String passwordHash, String phone) {
+        String insertSql = "INSERT INTO users (role, full_name, email, password_hash, phone) VALUES (?, ?, ?, ?, ?)";
+        jdbc.update(insertSql, role.dbValue(), fullName, email, passwordHash, phone);
+
+        String idSql = "SELECT id FROM users WHERE email = ?";
+        Long id = jdbc.queryForObject(idSql, Long.class, email);
+        return id;
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/common/ApiException.java ---
+package com.team.dispatch.common;
+
+import org.springframework.http.HttpStatus;
+
+public class ApiException extends RuntimeException {
+
+    private final HttpStatus status;
+
+    public ApiException(HttpStatus status, String message) {
+        super(message);
+        this.status = status;
+    }
+
+    public HttpStatus getStatus() {
+        return status;
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/common/GlobalExceptionHandler.java ---
+package com.team.dispatch.common;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    public record ErrorResponse(String error, String message, Map<String, String> fields) {
+    }
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> handleApi(ApiException e) {
+        HttpStatus status = e.getStatus();
+        return ResponseEntity.status(status)
+                .body(new ErrorResponse(status.getReasonPhrase(), e.getMessage(), Map.of()));
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        e.getBindingResult().getFieldErrors()
+                .forEach(f -> fields.putIfAbsent(f.getField(), f.getDefaultMessage()));
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse("Bad Request", "Validation failed", fields));
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/config/OpenApiConfig.java ---
+package com.team.dispatch.config;
+
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class OpenApiConfig {
+
+    @Bean
+    public OpenAPI dispatchOpenApi() {
+        return new OpenAPI()
+                .info(new Info().title("Rapid Response Dispatch API").version("1.0"))
+                .addSecurityItem(new SecurityRequirement().addList("bearerAuth"))
+                .components(new Components().addSecuritySchemes("bearerAuth",
+                        new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")));
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/config/SecurityConfig.java ---
+package com.team.dispatch.config;
+
+import com.team.dispatch.auth.JwtAuthFilter;
+import com.team.dispatch.auth.JwtService;
+import com.team.dispatch.auth.Role;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    private final JwtService jwtService;
+
+    public SecurityConfig(JwtService jwtService) {
+        this.jwtService = jwtService;
+    }
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http
+                .csrf(csrf -> csrf.disable())                       // stateless API, tokens instead of cookies
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // open: signup, login, API docs
+                        .requestMatchers("/api/auth/me").authenticated()
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        // role rules: adjust as the team agrees on endpoints
+                        .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
+                        .requestMatchers("/api/operators/**").hasRole(Role.OPERATOR.name())
+                        .requestMatchers(HttpMethod.POST, "/api/incidents")
+                        .hasAnyRole(Role.CITIZEN.name(), Role.OPERATOR.name())
+                        .requestMatchers("/api/incidents/**")
+                        .hasAnyRole(Role.CITIZEN.name(), Role.OPERATOR.name(), Role.ADMIN.name())
+                        .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex
+                        // no/invalid token -> 401, wrong role -> 403, both as JSON
+                        .authenticationEntryPoint((req, res, e) -> {
+                            res.setStatus(401);
+                            res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            res.getWriter().write("{\"error\":\"Unauthorized\",\"message\":\"Missing or invalid token\"}");
+                        })
+                        .accessDeniedHandler((req, res, e) -> {
+                            res.setStatus(403);
+                            res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                            res.getWriter().write("{\"error\":\"Forbidden\",\"message\":\"Your role cannot access this\"}");
+                        }))
+                .addFilterBefore(new JwtAuthFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+
+        return http.build();
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/config/StartupLinks.java ---
+package com.team.dispatch.config;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.core.env.Environment;
+import org.springframework.stereotype.Component;
+
+@Component
+public class StartupLinks {
+
+    private static final Logger log = LoggerFactory.getLogger(StartupLinks.class);
+    private final Environment env;
+
+    public StartupLinks(Environment env) {
+        this.env = env;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void printLinks() {
+        String port = env.getProperty("local.server.port", env.getProperty("server.port", "8080"));
+        String swaggerPath = env.getProperty("springdoc.swagger-ui.path", "/swagger-ui.html");
+        String base = "http://localhost:" + port;
+
+        log.info("\n----------------------------------------------------------\n"
+                        + "  Dispatch server is running\n"
+                        + "  Swagger UI : {}{}\n"
+                        + "  OpenAPI    : {}/v3/api-docs\n"
+                        + "----------------------------------------------------------",
+                base, swaggerPath, base);
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/incident/Incident.java ---
+package com.team.dispatch.incident;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+// One row of the incidents table
+public record Incident(
+        long id,
+        long reporterId,
+        Long operatorId,
+        int severity,
+        BigDecimal latitude,
+        BigDecimal longitude,
+        String description,
+        String status,
+        LocalDateTime createdAt,
+        LocalDateTime assignedAt,
+        LocalDateTime arrivedAt,
+        LocalDateTime resolvedAt) {
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/incident/IncidentController.java ---
+package com.team.dispatch.incident;
+
+import com.team.dispatch.incident.IncidentDtos.IncidentResponse;
+import com.team.dispatch.incident.IncidentDtos.ReportIncidentRequest;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/incidents")
+public class IncidentController {
+
+    private final IncidentService incidentService;
+
+    public IncidentController(IncidentService incidentService) {
+        this.incidentService = incidentService;
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public IncidentResponse report(@Valid @RequestBody ReportIncidentRequest request, Authentication authentication) {
+        return incidentService.report(currentUserId(authentication), request);
+    }
+
+    @GetMapping("/mine")
+    public List<IncidentResponse> mine(Authentication authentication) {
+        return incidentService.getMine(currentUserId(authentication));
+    }
+
+    @GetMapping("/{id}")
+    public IncidentResponse getById(@PathVariable long id, Authentication authentication) {
+        return incidentService.getById(id, currentUserId(authentication), isAdmin(authentication));
+    }
+
+    private static long currentUserId(Authentication authentication) {
+        return (Long) authentication.getPrincipal();
+    }
+
+    private static boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"));
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/incident/IncidentDao.java ---
+package com.team.dispatch.incident;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class IncidentDao {
+
+    private static final String SELECT_INCIDENT =
+            "SELECT id, reporter_id, operator_id, severity, latitude, longitude, description, "
+                    + "status, created_at, assigned_at, arrived_at, resolved_at FROM incidents ";
+
+    private final JdbcTemplate jdbc;
+    private final NamedParameterJdbcTemplate namedJdbc;
+    private final RowMapper<Incident> incidentRowMapper = (rs, rowNum) -> new Incident(
+            rs.getLong("id"),
+            rs.getLong("reporter_id"),
+            rs.getObject("operator_id", Long.class),          // null while unassigned
+            rs.getInt("severity"),
+            rs.getBigDecimal("latitude"),
+            rs.getBigDecimal("longitude"),
+            rs.getString("description"),
+            rs.getString("status"),
+            rs.getObject("created_at", LocalDateTime.class),
+            rs.getObject("assigned_at", LocalDateTime.class),  // null until it happens
+            rs.getObject("arrived_at", LocalDateTime.class),
+            rs.getObject("resolved_at", LocalDateTime.class)
+    );
+
+    public IncidentDao(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+        this.namedJdbc = new NamedParameterJdbcTemplate(jdbc);
+    }
+
+
+    public long insert(long reporterId, int severity, BigDecimal latitude, BigDecimal longitude, String description) {
+        String sql = "INSERT INTO incidents (reporter_id, severity, latitude, longitude, description) "
+                + "VALUES (:reporterId, :severity, :latitude, :longitude, :description)";
+
+        MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("reporterId", reporterId)
+                .addValue("severity", severity)
+                .addValue("latitude", latitude)
+                .addValue("longitude", longitude)
+                .addValue("description", description);
+
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        namedJdbc.update(sql, params, keyHolder);   // also asks MySQL for the generated id
+
+        Number key = keyHolder.getKey();
+        if (key == null) {
+            throw new IllegalStateException("Insert into incidents returned no generated id");
+        }
+        return key.longValue();
+    }
+
+    public Optional<Incident> findById(long id) {
+        List<Incident> incidents = jdbc.query(SELECT_INCIDENT + "WHERE id = ?", incidentRowMapper, id);
+        if (incidents.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(incidents.getFirst());
+    }
+
+    // Newest first. Uses the index MySQL creates for the reporter_id foreign key
+    public List<Incident> findByReporter(long reporterId) {
+        return jdbc.query(SELECT_INCIDENT + "WHERE reporter_id = ? ORDER BY created_at DESC, id DESC",
+                incidentRowMapper, reporterId);
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/incident/IncidentDtos.java ---
+package com.team.dispatch.incident;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+public final class IncidentDtos {
+
+    public record ReportIncidentRequest(
+            @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") @Digits(integer = 3, fraction = 6)
+            BigDecimal latitude,
+            @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") @Digits(integer = 3, fraction = 6)
+            BigDecimal longitude,
+            @NotNull @Min(1) @Max(5)
+            Integer severity,
+            @NotBlank @Size(max = 500)
+            String description) {
+    }
+
+    public record IncidentResponse(
+            long id,
+            long reporterId,
+            Long operatorId,
+            int severity,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            String description,
+            String status,
+            LocalDateTime createdAt,
+            LocalDateTime assignedAt,
+            LocalDateTime arrivedAt,
+            LocalDateTime resolvedAt) {
+
+        public static IncidentResponse from(Incident i) {
+            return new IncidentResponse(
+                    i.id(), i.reporterId(), i.operatorId(), i.severity(),
+                    i.latitude(), i.longitude(), i.description(), i.status(),
+                    i.createdAt(), i.assignedAt(), i.arrivedAt(), i.resolvedAt());
+        }
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/incident/IncidentService.java ---
+package com.team.dispatch.incident;
+
+import com.team.dispatch.common.ApiException;
+import com.team.dispatch.incident.IncidentDtos.IncidentResponse;
+import com.team.dispatch.incident.IncidentDtos.ReportIncidentRequest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+public class IncidentService {
+
+    private final IncidentDao incidentDao;
+
+    public IncidentService(IncidentDao incidentDao) {
+        this.incidentDao = incidentDao;
+    }
+
+    public IncidentResponse report(long reporterId, ReportIncidentRequest request) {
+        long incidentId;
+        try {
+            incidentId = incidentDao.insert(
+                    reporterId,
+                    request.severity(),
+                    request.latitude(),
+                    request.longitude(),
+                    request.description().trim());
+        } catch (DataIntegrityViolationException e) {
+            // unknown severity, or a CHECK constraint failed
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid incident data");
+        }
+
+        // The report is already saved and committed at this point.
+        // TODO when the assignment owner's AssignmentService exists: try to dispatch now,
+        // inside try/catch so a failed assignment can never break or undo the report:
+        //   try { assignmentService.assignNext(); } catch (RuntimeException e) { log it }
+
+        Optional<Incident> saved = incidentDao.findById(incidentId);
+        if (saved.isEmpty()) {
+            throw new IllegalStateException("Incident " + incidentId + " was saved but could not be read back");
+        }
+        return IncidentResponse.from(saved.get());
+    }
+
+    // Allowed for: the reporter, the operator assigned to it, or an admin
+    public IncidentResponse getById(long incidentId, long userId, boolean isAdmin) {
+        Optional<Incident> found = incidentDao.findById(incidentId);
+        if (found.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Incident not found");
+        }
+        Incident incident = found.get();
+
+        boolean isReporter = incident.reporterId() == userId;
+        boolean isAssignedOperator = incident.operatorId() != null && incident.operatorId() == userId;
+
+        if (!isAdmin && !isReporter && !isAssignedOperator) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Incident not found");
+        }
+        return IncidentResponse.from(incident);
+    }
+
+    // The logged-in user's own reports, newest first
+    public List<IncidentResponse> getMine(long userId) {
+        List<IncidentResponse> result = new ArrayList<>();
+        for (Incident incident : incidentDao.findByReporter(userId)) {
+            result.add(IncidentResponse.from(incident));
+        }
+        return result;
+    }
+}
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/Operator.java ---
+package com.team.dispatch.operator;
+
+public record Operator(long userId, Status status, String callsign) {
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/OperatorController.java ---
+package com.team.dispatch.operator;
+
+import com.team.dispatch.operator.OperatorDtos.CreateOperatorRequest;
+import com.team.dispatch.operator.OperatorDtos.UpdateStatusRequest;
+import com.team.dispatch.operator.OperatorDtos.UpdateLocationRequest;
+import com.team.dispatch.operator.OperatorDtos.OperatorResponse;
+
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR')")
+@RestController
+@RequestMapping("/api/operator")
+public class OperatorController {
+
+    public final OperatorService operatorService;
+
+    public OperatorController(OperatorService operatorService) {
+        this.operatorService = operatorService;
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/create")
+    public ResponseEntity<OperatorResponse> createOperator(@RequestBody CreateOperatorRequest createOperatorRequest) {
+    }
+
+    @GetMapping("/{id}/get")
+    public ResponseEntity<OperatorResponse> getOperator(@RequestParam long id) {
+
+    }
+
+    @GetMapping("/get")
+    public ResponseEntity<List<OperatorResponse>> getAllOperator(){
+
+    }
+
+    @PatchMapping("/{id}/update/status")
+    public ResponseEntity<?> updateOperatorStatus(@RequestParam long id,
+                                                  @Valid @RequestBody UpdateStatusRequest updateStatusRequest) {
+    }
+
+    @PatchMapping("/{id}/update/location")
+    public ResponseEntity<?> updateOperatorLocation(@RequestParam long id,
+                                                    @Valid @RequestBody UpdateLocationRequest updateLocationRequest) {
+    }
+
+
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/OperatorDao.java ---
+package com.team.dispatch.operator;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class OperatorDao {
+
+    private final JdbcClient jdbcClient;
+    private final OperatorRowMapper operatorRowMapper = new OperatorRowMapper();
+
+    public OperatorDao(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    private static class OperatorRowMapper implements RowMapper<Operator> {
+        public Operator mapRow(ResultSet rs, int rowNum) throws SQLException {
+            long id = rs.getLong("user_id");
+            Status status = Status.fromDb(rs.getString("status"));
+            String callsign = rs.getString("callsign");
+
+            return new Operator(id, status, callsign);
+        }
+    }
+
+    public void insertOperator(long id, Status status, String callsign) {
+        jdbcClient.sql("""
+                        INSERT INTO operators (user_id, status, callsign)
+                        VALUES (:user_id, :status, :callsign)
+                        """)
+                .param("user_id", id)
+                .param("status", status.dbValue())
+                .param("callsign", callsign)
+                .update();
+    }
+
+    public Optional<Operator> findById(Long id) {
+        return jdbcClient.sql("""
+                        SELECT *
+                        FROM operators
+                        WHERE user_id = :id
+                        """)
+                .param("id", id)
+                .query(operatorRowMapper)
+                .optional();
+    }
+
+    public List<Operator> findAll() {
+        return jdbcClient.sql("""
+                        SELECT *
+                        FROM operators
+                        ORDER BY user_id
+                        """)
+                .query(operatorRowMapper)
+                .list();
+    }
+
+    public boolean updateOperatorStatus(Long id, Status newStatus) {
+        int affectedRows = jdbcClient.sql("""
+                            UPDATE operators
+                            SET status = :newStatus
+                            WHERE user_id = :id
+                        """)
+                .param("newStatus", newStatus.dbValue())
+                .param("id", id)
+                .update();
+        return affectedRows > 0;
+    }
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/OperatorDtos.java ---
+package com.team.dispatch.operator;
+
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public final class OperatorDtos {
+
+    public record OperatorResponse(
+            long id,
+            String name,
+            Status status,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            Instant lastSeenAt
+    ) {
+    }
+
+    public record CreateOperatorRequest(
+            @Positive long id,
+            @NotBlank @Size(max = 50) String callsign
+    ) {
+    }
+
+    public record UpdateStatusRequest(
+            @Positive long id,
+            @NotNull Status status
+    ) {
+    }
+
+    public record UpdateLocationRequest(
+            @Positive long id,
+            @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") BigDecimal latitude,
+            @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") BigDecimal longitude
+    ) {
+    }
+
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/OperatorService.java ---
+package com.team.dispatch.operator;
+
+
+import lombok.AllArgsConstructor;
+import org.springframework.stereotype.Service;
+
+@AllArgsConstructor
+@Service
+public class OperatorService {
+
+    public final OperatorDao operatorDao;
+
+    public
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/Status.java ---
+package com.team.dispatch.operator;
+
+public enum Status {
+    OFF_DUTY,
+    AVAILABLE,
+    BUSY;
+
+    public String dbValue() {
+        return name().toLowerCase();
+    }
+
+    public static Status fromDb(String value) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Status value cannot be null or blank");
+        }
+        return Status.valueOf(value.trim().toUpperCase());
+    }
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/dutySession/DutySession.java ---
+package com.team.dispatch.operator.dutySession;
+
+import java.time.Instant;
+
+public record DutySession(long sessionId, long operatorId, Instant sessionStartTime, Instant sessionEndTime) {
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/dutySession/DutySessionDao.java ---
+package com.team.dispatch.operator.dutySession;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+@Repository
+public class DutySessionDao {
+    private final JdbcClient jdbcClient;
+    private final DutySessionRowMapper dutySessionRowMapper = new DutySessionRowMapper();
+
+    public DutySessionDao(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    private static class DutySessionRowMapper implements RowMapper<DutySession> {
+        public DutySession mapRow(ResultSet rs, int rowNum) throws SQLException {
+            long sessionId = rs.getLong("id");
+            long operatorId = rs.getLong("operator_id");
+            Instant sessionStartTime = rs.getTimestamp("started_at").toInstant();
+            Timestamp endedTs = rs.getTimestamp("ended_at");
+            Instant sessionEndTime = endedTs != null ? endedTs.toInstant() : null;
+
+            return new DutySession(sessionId, operatorId, sessionStartTime, sessionEndTime);
+        }
+    }
+
+
+    public Long startDutySession(Long operatorId) {
+
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcClient.sql("""
+                        INSERT INTO duty_sessions (operator_id , started_at)
+                        VALUES (:operator_id, :started_at)
+                        """)
+                .param("operator_id", operatorId)
+                .param("started_at", Instant.now())
+                .update(keyHolder);
+        return Objects.requireNonNull(keyHolder.getKey(), "Generated ID was null").longValue();
+    }
+
+    public List<DutySession> findDutySessionsByOperatorId(Long operatorId) {
+        return jdbcClient.sql("""
+                        SELECT *
+                        FROM duty_sessions
+                        WHERE operator_id = :operatorId
+                        ORDER BY id
+                        """)
+                .param("operatorId", operatorId)
+                .query(dutySessionRowMapper)
+                .list();
+    }
+
+    public List<DutySession> findAllDutySessions() {
+        return jdbcClient.sql("""
+                        SELECT *
+                        FROM duty_sessions
+                        ORDER BY operator_id
+                        """)
+                .query(dutySessionRowMapper)
+                .list();
+    }
+
+    public Optional<DutySession> findActiveDutySessionByOperatorId(Long operatorId) {
+        return jdbcClient.sql("""
+                        SELECT *
+                        FROM duty_sessions
+                        WHERE operator_id = :operatorId
+                          AND ended_at IS NULL
+                        ORDER BY started_at DESC
+                        LIMIT 1
+                        """)
+                .param("operatorId", operatorId)
+                .query(dutySessionRowMapper)
+                .optional();
+    }
+
+    public boolean endDutySession(Long id) {
+        int affectedRows = jdbcClient.sql("""
+                            UPDATE duty_sessions
+                            SET ended_at = :endedAt
+                            WHERE id = :id
+                              AND ended_at IS NULL
+                        """)
+                .param("endedAt", Instant.now())
+                .param("id", id)
+                .update();
+        return affectedRows > 0;
+    }
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/location/Location.java ---
+package com.team.dispatch.operator.location;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+
+public record Location(Long operatorId, BigDecimal latitude, BigDecimal longitude, Instant recordedAt) {
+}
+
+
+--- FILE: server/src/main/java/com/team/dispatch/operator/location/LocationDao.java ---
+package com.team.dispatch.operator.location;
+
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public class LocationDao {
+
+    private final JdbcClient jdbcClient;
+    private final LocationRowMapper locationRowMapper = new LocationRowMapper();
+
+    public LocationDao(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    private static class LocationRowMapper implements RowMapper<Location> {
+        public Location mapRow(ResultSet rs, int rowNum) throws SQLException {
+            Long id = rs.getLong("operator_id");
+            BigDecimal latitude = rs.getBigDecimal("latitude");
+            BigDecimal longitude = rs.getBigDecimal("longitude");
+            Instant recordedAt = rs.getTimestamp("recorded_at").toInstant();
+
+            return new Location(id, latitude, longitude, recordedAt);
+        }
+    }
+
+    public void insertLocation(Long id, BigDecimal latitude, BigDecimal longitude) {
+        jdbcClient.sql("""
+                        INSERT INTO current_locations (operator_id, latitude, longitude, recorded_at)
+                        VALUES (:operator_id, :latitude, :longitude, :recorded_at)
+                        """)
+                .param("operator_id", id)
+                .param("latitude", latitude)
+                .param("longitude", longitude)
+                .param("recorded_at", Instant.now())
+                .update();
+    }
+
+    public Optional<Location> findOperatorLocationById(Long id) {
+        return jdbcClient.sql("""
+                        SELECT *
+                        FROM current_locations
+                        WHERE operator_id = :id
+                        """)
+                .param("id", id)
+                .query(locationRowMapper)
+                .optional();
+    }
+
+    public List<Location> findAllOperatorsLocations() {
+        return jdbcClient.sql("""
+                        SELECT *
+                        FROM current_locations
+                        ORDER BY operator_id
+                        """)
+                .query(locationRowMapper)
+                .list();
+    }
+
+    public boolean updateOperatorLocation(Long id, BigDecimal latitude, BigDecimal longitude) {
+        int affectedRows = jdbcClient.sql("""
+                            UPDATE current_locations
+                            SET latitude = :latitude,
+                                longitude = :longitude,
+                                recorded_at = :recordedAt
+                            WHERE operator_id = :id
+                        """)
+                .param("latitude", latitude)
+                .param("longitude", longitude)
+                .param("recordedAt", Instant.now())
+                .param("id", id)
+                .update();
+        return affectedRows > 0;
+    }
+}
+
+
+--- FILE: server/src/main/resources/application.properties ---
+# application.properties
+spring.application.name=dispatch
+server.port=8080
+
+# Database
+spring.datasource.url=${DB_URL:jdbc:mysql://localhost:3306/dispatch?serverTimezone=UTC&allowPublicKeyRetrieval=true&useSSL=false}
+spring.datasource.username=${DB_USER:dispatch}
+spring.datasource.password=${DB_PASSWORD:dispatch}
+spring.datasource.hikari.maximum-pool-size=${DB_POOL_SIZE:20}
+
+# Flyway: off until we agree to switch it on (we can ignore it now :) )
+spring.flyway.enabled=false
+
+# JWT
+jwt.secret=${JWT_SECRET:dev-only-secret-change-me-0123456789abcdef}
+jwt.expiration-hours=${JWT_EXPIRY_HOURS:12}
+
+# Swagger
+springdoc.swagger-ui.path=/swagger-ui.html
+
+--- FILE: server/src/main/resources/db/migration/V1__schema.sql ---
+-- V1__schema.sql
+-- 1. users
+CREATE TABLE users (
+       id            BIGINT NOT NULL AUTO_INCREMENT,
+       role          ENUM('citizen', 'operator', 'admin') NOT NULL DEFAULT 'citizen',
+       full_name     VARCHAR(120) NOT NULL,
+       email         VARCHAR(255) NOT NULL,
+       password_hash VARCHAR(255) NOT NULL,
+       phone         VARCHAR(30)  NULL,
+       created_at    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+
+       PRIMARY KEY (id),
+       CONSTRAINT uq_users_email UNIQUE (email),
+       CONSTRAINT chk_users_full_name_not_blank CHECK (CHAR_LENGTH(TRIM(full_name)) > 0),
+       CONSTRAINT chk_users_email_not_blank     CHECK (CHAR_LENGTH(TRIM(email)) > 0)
+);
+
+-- 2. Operators (1-to-1 extension of users where role = 'operator')
+CREATE TABLE operators
+(
+    user_id      BIGINT      NOT NULL,
+    status       ENUM('off_duty', 'available', 'busy') NOT NULL DEFAULT 'off_duty',
+    callsign     VARCHAR(50) NOT NULL,
+    last_seen_at DATETIME(3) NULL,
+    PRIMARY KEY (user_id),
+    CONSTRAINT uq_operators_callsign UNIQUE (callsign),
+    CONSTRAINT fk_operators_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT chk_operators_callsign_not_blank CHECK (CHAR_LENGTH(TRIM(callsign)) > 0)
+);
+
+-- 3. Severity Weights (Lookup table for 1-5 priority scores)
+CREATE TABLE severity_weights
+(
+    severity TINYINT       NOT NULL,
+    weight   DECIMAL(5, 2) NOT NULL,
+    PRIMARY KEY (severity),
+    CONSTRAINT chk_severity_range CHECK (severity >= 1 AND severity <= 5),
+    CONSTRAINT chk_weight_positive CHECK (weight > 0)
+);
+
+-- 4. System Config (Temporary key-value operational settings)
+CREATE TABLE system_config
+(
+    config_key   VARCHAR(100) NOT NULL,
+    config_value VARCHAR(255) NOT NULL,
+    description  VARCHAR(255) NULL,
+    PRIMARY KEY (config_key),
+    CONSTRAINT chk_config_key_not_blank CHECK (CHAR_LENGTH(TRIM(config_key)) > 0)
+);
+
+-- 5. Incidents (References users, severity_weights, and nullable operators)
+CREATE TABLE incidents
+(
+    id          BIGINT        NOT NULL AUTO_INCREMENT,
+    reporter_id BIGINT        NOT NULL,
+    operator_id BIGINT NULL,
+    severity    TINYINT       NOT NULL,
+    latitude    DECIMAL(9, 6) NOT NULL,
+    longitude   DECIMAL(9, 6) NOT NULL,
+    description TEXT          NOT NULL,
+    status      ENUM('pending', 'assigned', 'arrived', 'resolved') NOT NULL DEFAULT 'pending',
+    created_at  DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    assigned_at DATETIME(3)   NULL,
+    arrived_at  DATETIME(3)   NULL,
+    resolved_at DATETIME(3)   NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_incidents_reporter FOREIGN KEY (reporter_id) REFERENCES users (id),
+    CONSTRAINT fk_incidents_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE SET NULL,
+    CONSTRAINT fk_incidents_severity FOREIGN KEY (severity) REFERENCES severity_weights (severity),
+    CONSTRAINT chk_incidents_desc_not_blank CHECK (CHAR_LENGTH(TRIM(description)) > 0)
+);
+
+-- 6. Current Locations (1-to-1 current GPS position, isolated from operators row locks)
+CREATE TABLE current_locations
+(
+    operator_id BIGINT        NOT NULL,
+    latitude    DECIMAL(9, 6) NOT NULL,
+    longitude   DECIMAL(9, 6) NOT NULL,
+    recorded_at DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (operator_id),
+
+    INDEX idx_current_locations_box (latitude, longitude, recorded_at),
+    CONSTRAINT fk_current_locations_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE CASCADE,
+    CONSTRAINT chk_current_locations_lat CHECK (latitude BETWEEN -90 AND 90),
+    CONSTRAINT chk_current_locations_lng CHECK (longitude BETWEEN -180 AND 180)
+);
+
+-- 7. Duty Sessions (Shift history for operators)
+CREATE TABLE duty_sessions
+(
+    id          BIGINT NOT NULL AUTO_INCREMENT,
+    operator_id BIGINT NOT NULL,
+    started_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    ended_at    DATETIME(3) NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_duty_sessions_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE CASCADE
+);
+
+--- FILE: server/src/main/resources/db/migration/V2__seed_priority_config.sql ---
+-- V2__seed_priority_config.sql
+INSERT INTO severity_weights (severity, weight)
+VALUES (1, 10.00),
+       (2, 25.00),
+       (3, 45.00),
+       (4, 70.00),
+       (5, 100.00) AS new_row
+ON DUPLICATE KEY
+UPDATE weight = new_row.weight;
+
+INSERT INTO system_config (config_key, config_value, description)
+VALUES ('aging_rate_per_min', '25.00', 'Priority points added per minute an incident waits in pending status'),
+       ('candidate_limit', '5',
+        'Number of nearest available operators evaluated by find_candidate_operators') AS new_row
+ON DUPLICATE KEY
+UPDATE
+    config_value =
+VALUES (config_value), description =
+VALUES (description);;
+
+
+--- FILE: server/src/main/resources/db/migration/V3__procedures.sql ---
+-- V3__procedures.sql
+DELIMITER $$
+
+CREATE PROCEDURE assign_next_incident(
+    IN  p_max_candidates INT,
+    OUT p_incident_id    BIGINT,
+    OUT p_operator_id    BIGINT,
+    OUT p_status         VARCHAR(32)
+)
+    proc_body: BEGIN
+    DECLARE v_incident_id  BIGINT         DEFAULT NULL;
+    DECLARE v_operator_id  BIGINT         DEFAULT NULL;
+    DECLARE v_cand_op_id   BIGINT         DEFAULT NULL;
+    DECLARE v_lat          DECIMAL(9, 6);
+    DECLARE v_lng          DECIMAL(9, 6);
+    DECLARE v_inc_status   VARCHAR(20);
+    DECLARE v_op_status    VARCHAR(20);
+    DECLARE v_aging_rate   DECIMAL(10, 4) DEFAULT 15.0000;
+    DECLARE v_attempt      INT            DEFAULT 0;
+    DECLARE v_done         INT            DEFAULT 0;
+
+    DECLARE cur_candidates CURSOR FOR
+        SELECT operator_id
+        FROM tmp_candidate_operators
+        ORDER BY distance_m ASC;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+    DECLARE EXIT HANDLER FOR 1062
+        BEGIN
+            ROLLBACK;
+            DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
+            SET p_incident_id = NULL;
+            SET p_operator_id = NULL;
+            SET p_status      = 'CONFLICT_1062';
+        END ;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+        BEGIN
+            ROLLBACK;
+            DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
+            SET p_incident_id = NULL;
+            SET p_operator_id = NULL;
+            SET p_status = 'SQLEXCEPTION';
+            RESIGNAL;
+        END;
+
+    SET p_incident_id = NULL;
+    SET p_operator_id = NULL;
+    SET p_status      = 'NO_PENDING_INCIDENT';
+
+SELECT CAST(config_value AS DECIMAL(10, 4))
+INTO v_aging_rate
+FROM system_config
+WHERE config_key = 'aging_rate_per_min' ;
+
+pick_highest_priority_incident_loop: LOOP
+        SET v_attempt = v_attempt + 1;
+        IF v_attempt > 5 THEN
+            SET p_status = 'CONTENTION_RETRY_EXCEEDED';
+            LEAVE proc_body;
+END IF;
+
+        SET v_incident_id = NULL;
+
+SELECT i.id, i.latitude, i.longitude
+INTO v_incident_id, v_lat, v_lng
+FROM incidents i
+         JOIN severity_weights sw ON i.severity = sw.severity
+WHERE i.status = 'pending'
+ORDER BY (sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0) * v_aging_rate) DESC,
+         i.created_at ASC,
+         i.id ASC
+    LIMIT 1;
+
+IF v_incident_id IS NULL THEN
+            SET p_status = 'NO_PENDING_INCIDENT';
+            LEAVE proc_body;
+END IF;
+
+START TRANSACTION;
+
+SET v_inc_status = NULL;
+
+SELECT status
+INTO v_inc_status
+FROM incidents
+WHERE id = v_incident_id
+    FOR UPDATE;
+
+IF v_inc_status = 'pending' THEN
+            LEAVE pick_highest_priority_incident_loop;
+END IF;
+
+ROLLBACK;
+END LOOP pick_highest_priority_incident_loop;
+
+    -- Problem 2 (find and lock nearest available operator) goes here
+    DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
+    CREATE TEMPORARY TABLE tmp_candidate_operators(
+           operator_id BIGINT PRIMARY KEY ,
+           distance_m DOUBLE NOT NULL
+    ) ENGINE = MEMORY ;
+
+    CALL find_candidate_operators(v_lat, v_lng, COALESCE(p_max_candidates, 5));
+    SET v_done = 0 ;
+    SET v_operator_id = NULL ;
+
+    OPEN cur_candidates;
+    candidate_loop: LOOP
+        FETCH cur_candidates INTO v_cand_op_id ;
+        IF v_done = 1 THEN
+           LEAVE candidate_loop;
+        END IF;
+        SET v_op_status = NULL;
+        SELECT status INTO v_op_status
+        FROM operators
+        WHERE user_id = v_cand_op_id AND status = 'available'
+        FOR UPDATE SKIP LOCKED ;
+
+        IF v_op_status = 'available' THEN
+            SET v_operator_id = v_cand_op_id;
+            LEAVE candidate_loop;
+        END IF;
+        SET v_done = 0 ;
+    END LOOP candidate_loop ;
+    CLOSE cur_candidates ;
+    DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
+    IF v_operator_id IS NULL THEN
+       ROLLBACK ;
+       SET p_status = 'NO_AVAILABLE_OPERATOR';
+       LEAVE proc_body;
+    END IF ;
+
+    UPDATE incidents
+    SET operator_id = v_operator_id,
+        status = 'assigned',
+        assigned_at = NOW(3)
+    WHERE id = v_incident_id ;
+
+    UPDATE operators
+    SET status = 'busy'
+    WHERE user_id = v_operator_id;
+
+    COMMIT ;
+
+    SET p_incident_id = v_incident_id;
+    SET p_operator_id = v_operator_id;
+    SET p_status      = 'ASSIGNED';
+
+END proc_body$$
+
+DELIMITER ;
+
+
+DELIMITER $$
+
+CREATE PROCEDURE find_candidate_operators(
+    IN p_lat   DECIMAL(9, 6),
+    IN p_lng   DECIMAL(9, 6),
+    IN p_limit INT
+)
+BEGIN
+    DECLARE v_done       INT DEFAULT 0;
+    DECLARE v_found      INT DEFAULT 0;
+    DECLARE v_op_id      BIGINT;
+    DECLARE v_dist       DOUBLE;
+    DECLARE v_radius     DOUBLE;
+    DECLARE v_max_radius DOUBLE;
+    DECLARE v_max_age    INT;
+    DECLARE v_cutoff     DATETIME(3);
+    DECLARE v_dlat       DOUBLE;
+    DECLARE v_dlng       DOUBLE;
+    DECLARE v_lat_min    DECIMAL(10, 6);
+    DECLARE v_lat_max    DECIMAL(10, 6);
+    DECLARE v_lng_min    DECIMAL(10, 6);
+    DECLARE v_lng_max    DECIMAL(10, 6);
+
+    -- Variables are read when the cursor is opened, so each OPEN uses the current box.
+    DECLARE cur_nearby CURSOR FOR
+        SELECT cl.operator_id,
+               ST_Distance_Sphere(POINT(cl.longitude, cl.latitude), POINT(p_lng, p_lat)) AS dist
+        FROM current_locations cl
+                 STRAIGHT_JOIN operators o ON o.user_id = cl.operator_id
+        WHERE cl.latitude BETWEEN v_lat_min AND v_lat_max
+          AND cl.longitude BETWEEN v_lng_min AND v_lng_max
+          AND cl.recorded_at >= v_cutoff
+          AND o.status = 'available'
+        HAVING dist <= v_radius
+        ORDER BY dist, cl.operator_id
+        LIMIT p_limit;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+    IF p_limit IS NULL OR p_limit < 1 THEN
+        SET p_limit = 5;
+    END IF;
+
+    SELECT COALESCE(MAX(CASE WHEN config_key = 'max_location_age_sec'      THEN CAST(config_value AS UNSIGNED) END), 15),
+           COALESCE(MAX(CASE WHEN config_key = 'candidate_initial_radius_m' THEN CAST(config_value AS DECIMAL(12, 2)) END), 1000),
+           COALESCE(MAX(CASE WHEN config_key = 'candidate_max_radius_m'     THEN CAST(config_value AS DECIMAL(12, 2)) END), 50000)
+    INTO v_max_age, v_radius, v_max_radius
+    FROM system_config
+    WHERE config_key IN ('max_location_age_sec', 'candidate_initial_radius_m', 'candidate_max_radius_m');
+
+    SET v_cutoff = NOW(3) - INTERVAL v_max_age SECOND;
+    SET v_radius = LEAST(v_radius, v_max_radius);
+
+    widen_loop: LOOP
+        DELETE FROM tmp_candidate_operators;
+
+        -- 1 degree of latitude is about 111,320 m. A degree of longitude shrinks by cos(latitude).
+        -- 1e-6 of padding keeps DECIMAL rounding from cutting off a point on the edge.
+        SET v_dlat    = v_radius / 111320;
+        SET v_dlng    = LEAST(v_dlat / GREATEST(COS(RADIANS(p_lat)), 0.000001), 360);
+        SET v_lat_min = p_lat - v_dlat - 0.000001;
+        SET v_lat_max = p_lat + v_dlat + 0.000001;
+        SET v_lng_min = p_lng - v_dlng - 0.000001;
+        SET v_lng_max = p_lng + v_dlng + 0.000001;
+
+        SET v_found = 0;
+        SET v_done  = 0;
+        OPEN cur_nearby;
+        fetch_loop: LOOP
+            FETCH cur_nearby INTO v_op_id, v_dist;
+            IF v_done = 1 THEN
+                LEAVE fetch_loop;
+            END IF;
+            INSERT INTO tmp_candidate_operators (operator_id, distance_m) VALUES (v_op_id, v_dist);
+            SET v_found = v_found + 1;
+        END LOOP fetch_loop;
+        CLOSE cur_nearby;
+
+        IF v_found >= p_limit OR v_radius >= v_max_radius THEN
+            LEAVE widen_loop;
+        END IF;
+        SET v_radius = LEAST(v_radius * 2, v_max_radius);
+    END LOOP widen_loop;
+END$$
+
+DELIMITER ;
+
+
+--- FILE: server/src/main/resources/db/migration/V4__triggers.sql ---
+-- V4__triggers.sql
+DELIMITER $$
+
+CREATE TRIGGER trg_operators_check_role
+    BEFORE INSERT ON operators
+    FOR EACH ROW
+BEGIN
+    DECLARE v_role VARCHAR(20);
+
+    SELECT role INTO v_role
+    FROM users
+    WHERE id = NEW.user_id;
+
+    IF v_role IS NULL OR v_role <> 'operator' THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Cannot create operator profile: user role must be operator';
+END IF;
+END$$
+
+DELIMITER ;
+
+--- FILE: server/src/main/resources/db/migration/V5__seed.sql ---
+-- V5__seed.sql
+-- Local dev/test password for all seeded accounts below: password123
+SET @dev_hash = '$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+-- 1. Severity Weights (1 - 5)
+INSERT INTO severity_weights (severity, weight) VALUES
+    (1, 10.00),
+    (2, 20.00),
+    (3, 40.00),
+    (4, 80.00),
+    (5, 160.00)
+ON DUPLICATE KEY UPDATE weight = VALUES(weight);
+
+-- 2. System Config (baseline operational & aging parameters)
+INSERT INTO system_config (config_key, config_value, description) VALUES
+      ('aging_rate_per_min', '1.5', 'Effective priority points added per minute an incident waits'),
+      ('max_location_age_sec', '15', 'Maximum age in seconds for an operator location to be considered fresh'),
+      ('record_location_history', 'false', 'Toggle whether location updates are archived outside current_locations'),
+      ('candidate_initial_radius_m', '1000', 'First search radius in metres for find_candidate_operators; doubles until enough operators are found'),
+      ('candidate_max_radius_m', '50000', 'Largest search radius in metres for find_candidate_operators')
+    ON DUPLICATE KEY UPDATE
+                     config_value = VALUES(config_value),
+                     description  = VALUES(description);
+
+-- 3. Admin User (seeded only; never created via public signup)
+INSERT INTO users (role, full_name, email, password_hash, phone) VALUES
+    ('admin', 'System Admin', 'admin@dispatch.local', @dev_hash, NULL)
+ON DUPLICATE KEY UPDATE full_name = VALUES(full_name);
+
+-- 4. Citizen Users (citizen1 .. citizen10)
+INSERT INTO users (role, full_name, email, password_hash, phone) VALUES
+     ('citizen', 'Mona Hassan',     'citizen1@example.com',  @dev_hash, '01010000001'),
+     ('citizen', 'Omar Khaled',     'citizen2@example.com',  @dev_hash, '01010000002'),
+     ('citizen', 'Salma Adel',      'citizen3@example.com',  @dev_hash, '01010000003'),
+     ('citizen', 'Karim Mostafa',   'citizen4@example.com',  @dev_hash, '01010000004'),
+     ('citizen', 'Nada Samir',      'citizen5@example.com',  @dev_hash, '01010000005'),
+     ('citizen', 'Hassan Ibrahim',  'citizen6@example.com',  @dev_hash, '01010000006'),
+     ('citizen', 'Rana Tarek',      'citizen7@example.com',  @dev_hash, '01010000007'),
+     ('citizen', 'Youssef Nabil',   'citizen8@example.com',  @dev_hash, '01010000008'),
+     ('citizen', 'Laila Fathy',     'citizen9@example.com',  @dev_hash, '01010000009'),
+     ('citizen', 'Ahmed Salah',     'citizen10@example.com', @dev_hash, '01010000010')
+ON DUPLICATE KEY UPDATE
+                     full_name = VALUES(full_name),
+                     phone     = VALUES(phone);
+
+-- 5. Operator Users (operator1 .. operator12)
+INSERT INTO users (role, full_name, email, password_hash, phone) VALUES
+     ('operator', 'Unit Alpha-1 Lead', 'operator1@dispatch.local',  @dev_hash, '01020000001'),
+     ('operator', 'Unit Alpha-2 Lead', 'operator2@dispatch.local',  @dev_hash, '01020000002'),
+     ('operator', 'Unit Alpha-3 Lead', 'operator3@dispatch.local',  @dev_hash, '01020000003'),
+     ('operator', 'Unit Alpha-4 Lead', 'operator4@dispatch.local',  @dev_hash, '01020000004'),
+     ('operator', 'Unit Bravo-1 Lead', 'operator5@dispatch.local',  @dev_hash, '01020000005'),
+     ('operator', 'Unit Bravo-2 Lead', 'operator6@dispatch.local',  @dev_hash, '01020000006'),
+     ('operator', 'Unit Bravo-3 Lead', 'operator7@dispatch.local',  @dev_hash, '01020000007'),
+     ('operator', 'Unit Bravo-4 Lead', 'operator8@dispatch.local',  @dev_hash, '01020000008'),
+     ('operator', 'Unit Charlie-1',    'operator9@dispatch.local',  @dev_hash, '01020000009'),
+     ('operator', 'Unit Charlie-2',    'operator10@dispatch.local', @dev_hash, '01020000010'),
+     ('operator', 'Unit Delta-1',      'operator11@dispatch.local', @dev_hash, '01020000011'),
+     ('operator', 'Unit Delta-2',      'operator12@dispatch.local', @dev_hash, '01020000012')
+ON DUPLICATE KEY UPDATE
+                     full_name = VALUES(full_name),
+                     phone     = VALUES(phone);
+
+-- Lookup User IDs
+SET @c1  = (SELECT id FROM users WHERE email = 'citizen1@example.com');
+SET @c2  = (SELECT id FROM users WHERE email = 'citizen2@example.com');
+SET @c3  = (SELECT id FROM users WHERE email = 'citizen3@example.com');
+SET @c4  = (SELECT id FROM users WHERE email = 'citizen4@example.com');
+SET @c5  = (SELECT id FROM users WHERE email = 'citizen5@example.com');
+SET @c6  = (SELECT id FROM users WHERE email = 'citizen6@example.com');
+SET @c7  = (SELECT id FROM users WHERE email = 'citizen7@example.com');
+SET @c8  = (SELECT id FROM users WHERE email = 'citizen8@example.com');
+SET @c9  = (SELECT id FROM users WHERE email = 'citizen9@example.com');
+SET @c10 = (SELECT id FROM users WHERE email = 'citizen10@example.com');
+
+SET @op1  = (SELECT id FROM users WHERE email = 'operator1@dispatch.local');
+SET @op2  = (SELECT id FROM users WHERE email = 'operator2@dispatch.local');
+SET @op3  = (SELECT id FROM users WHERE email = 'operator3@dispatch.local');
+SET @op4  = (SELECT id FROM users WHERE email = 'operator4@dispatch.local');
+SET @op5  = (SELECT id FROM users WHERE email = 'operator5@dispatch.local');
+SET @op6  = (SELECT id FROM users WHERE email = 'operator6@dispatch.local');
+SET @op7  = (SELECT id FROM users WHERE email = 'operator7@dispatch.local');
+SET @op8  = (SELECT id FROM users WHERE email = 'operator8@dispatch.local');
+SET @op9  = (SELECT id FROM users WHERE email = 'operator9@dispatch.local');
+SET @op10 = (SELECT id FROM users WHERE email = 'operator10@dispatch.local');
+SET @op11 = (SELECT id FROM users WHERE email = 'operator11@dispatch.local');
+SET @op12 = (SELECT id FROM users WHERE email = 'operator12@dispatch.local');
+
+-- 6. Operators (1-to-1 with operator users)
+-- Note: op1 is 'busy' with an 'assigned' incident; op2 is 'busy' with an 'arrived' incident;
+-- op3..op8 are 'available'; op9..op12 are 'off_duty'.
+INSERT INTO operators (user_id, status, callsign, last_seen_at) VALUES
+        (@op1,  'busy',      'RR-01', NOW(3) - INTERVAL 2 SECOND),
+        (@op2,  'busy',      'RR-02', NOW(3) - INTERVAL 1 SECOND),
+        (@op3,  'available', 'RR-03', NOW(3) - INTERVAL 2 SECOND),
+        (@op4,  'available', 'RR-04', NOW(3) - INTERVAL 3 SECOND),
+        (@op5,  'available', 'RR-05', NOW(3) - INTERVAL 1 SECOND),
+        (@op6,  'available', 'RR-06', NOW(3) - INTERVAL 4 SECOND),
+        (@op7,  'available', 'RR-07', NOW(3) - INTERVAL 2 SECOND),
+        (@op8,  'available', 'RR-08', NOW(3) - INTERVAL 3 SECOND),
+        (@op9,  'off_duty',  'RR-09', NOW(3) - INTERVAL 25 MINUTE),
+        (@op10, 'off_duty',  'RR-10', NOW(3) - INTERVAL 40 MINUTE),
+        (@op11, 'off_duty',  'RR-11', NOW(3) - INTERVAL 15 MINUTE),
+        (@op12, 'off_duty',  'RR-12', NOW(3) - INTERVAL 50 MINUTE)
+ON DUPLICATE KEY UPDATE
+                     status       = VALUES(status),
+                     callsign     = VALUES(callsign),
+                     last_seen_at = VALUES(last_seen_at);
+
+-- 7. Current Locations (1-to-1 with operators inside the Alexandria test zone)
+INSERT INTO current_locations (operator_id, latitude, longitude, recorded_at) VALUES
+      (@op1,  31.201500, 29.918000, NOW(3) - INTERVAL 2 SECOND),
+      (@op2,  31.204100, 29.921200, NOW(3) - INTERVAL 1 SECOND),
+      (@op3,  31.198200, 29.914500, NOW(3) - INTERVAL 2 SECOND),
+      (@op4,  31.206000, 29.924000, NOW(3) - INTERVAL 3 SECOND),
+      (@op5,  31.195500, 29.919800, NOW(3) - INTERVAL 1 SECOND),
+      (@op6,  31.202800, 29.911500, NOW(3) - INTERVAL 4 SECOND),
+      (@op7,  31.197100, 29.925900, NOW(3) - INTERVAL 2 SECOND),
+      (@op8,  31.207400, 29.915200, NOW(3) - INTERVAL 3 SECOND),
+      (@op9,  31.200000, 29.917000, NOW(3) - INTERVAL 25 MINUTE),
+      (@op10, 31.199000, 29.922000, NOW(3) - INTERVAL 40 MINUTE),
+      (@op11, 31.203500, 29.916500, NOW(3) - INTERVAL 15 MINUTE),
+      (@op12, 31.196500, 29.913000, NOW(3) - INTERVAL 50 MINUTE)
+ON DUPLICATE KEY UPDATE
+                     latitude    = VALUES(latitude),
+                     longitude   = VALUES(longitude),
+                     recorded_at = VALUES(recorded_at);
+
+-- 8. Duty Sessions (active shifts for available/busy operators; closed shifts for off-duty)
+INSERT INTO duty_sessions (operator_id, started_at, ended_at) VALUES
+      (@op1,  NOW(3) - INTERVAL 90 MINUTE, NULL),
+      (@op2,  NOW(3) - INTERVAL 85 MINUTE, NULL),
+      (@op3,  NOW(3) - INTERVAL 80 MINUTE, NULL),
+      (@op4,  NOW(3) - INTERVAL 75 MINUTE, NULL),
+      (@op5,  NOW(3) - INTERVAL 70 MINUTE, NULL),
+      (@op6,  NOW(3) - INTERVAL 65 MINUTE, NULL),
+      (@op7,  NOW(3) - INTERVAL 60 MINUTE, NULL),
+      (@op8,  NOW(3) - INTERVAL 55 MINUTE, NULL),
+      (@op9,  NOW(3) - INTERVAL 180 MINUTE, NOW(3) - INTERVAL 25 MINUTE),
+      (@op10, NOW(3) - INTERVAL 200 MINUTE, NOW(3) - INTERVAL 40 MINUTE),
+      (@op11, NOW(3) - INTERVAL 120 MINUTE, NOW(3) - INTERVAL 15 MINUTE),
+      (@op12, NOW(3) - INTERVAL 210 MINUTE, NOW(3) - INTERVAL 50 MINUTE);
+
+-- 9. Incidents
+-- 9a. Active / Historical sample incidents (assigned, arrived, resolved)
+INSERT INTO incidents (
+    reporter_id, operator_id, severity, latitude, longitude, description,
+    status, created_at, assigned_at, arrived_at, resolved_at
+) VALUES
+      (@c1, @op1, 4, 31.202200, 29.919100, 'Vehicle collision blocking intersection',
+       'assigned', NOW(3) - INTERVAL 10 MINUTE, NOW(3) - INTERVAL 8 MINUTE, NULL, NULL),
+
+      (@c2, @op2, 5, 31.204100, 29.921200, 'Smoke and sparks from electrical panel',
+       'arrived',  NOW(3) - INTERVAL 15 MINUTE, NOW(3) - INTERVAL 13 MINUTE, NOW(3) - INTERVAL 4 MINUTE, NULL),
+
+      (@c3, @op3, 3, 31.199500, 29.916200, 'Fainting case near public transit stop',
+       'resolved', NOW(3) - INTERVAL 45 MINUTE, NOW(3) - INTERVAL 42 MINUTE, NOW(3) - INTERVAL 34 MINUTE, NOW(3) - INTERVAL 26 MINUTE),
+
+      (@c4, @op4, 2, 31.205800, 29.923100, 'Flooded street after pipe rupture',
+       'resolved', NOW(3) - INTERVAL 60 MINUTE, NOW(3) - INTERVAL 55 MINUTE, NOW(3) - INTERVAL 46 MINUTE, NOW(3) - INTERVAL 38 MINUTE);
+
+-- 9b. 60 PENDING incidents across the last 30 minutes
+INSERT INTO incidents (reporter_id, severity, latitude, longitude, description, created_at) VALUES
+            (@c1, 4, 31.206710, 29.917134, 'Multiple injuries after a collision with a bus', NOW(3) - INTERVAL 28 MINUTE),
+            (@c2, 4, 31.199939, 29.927452, 'Armed man threatening people near the market', NOW(3) - INTERVAL 27 MINUTE),
+            (@c3, 1, 31.198659, 29.927651, 'Broken traffic light causing congestion', NOW(3) - INTERVAL 16 MINUTE),
+            (@c4, 2, 31.200424, 29.908733, 'Small fire in a trash bin on the street', NOW(3) - INTERVAL 24 MINUTE),
+            (@c5, 4, 31.193422, 29.909227, 'Multiple injuries after a collision with a bus', NOW(3) - INTERVAL 28 MINUTE),
+            (@c6, 1, 31.203169, 29.923263, 'Broken traffic light causing congestion', NOW(3) - INTERVAL 15 MINUTE),
+            (@c7, 3, 31.193663, 29.926770, 'Car accident, two vehicles, one person hurt', NOW(3) - INTERVAL 20 MINUTE),
+            (@c8, 3, 31.203713, 29.922360, 'Gas smell reported in a residential building', NOW(3) - INTERVAL 8 MINUTE),
+            (@c9, 3, 31.201176, 29.922265, 'Person collapsed on the sidewalk, conscious', NOW(3) - INTERVAL 17 MINUTE),
+            (@c10, 1, 31.205496, 29.918740, 'Broken traffic light causing congestion', NOW(3) - INTERVAL 25 MINUTE),
+            (@c1, 3, 31.207020, 29.917294, 'Person collapsed on the sidewalk, conscious', NOW(3) - INTERVAL 26 MINUTE),
+            (@c2, 2, 31.195943, 29.908895, 'Water pipe burst flooding the sidewalk', NOW(3) - INTERVAL 14 MINUTE),
+            (@c3, 2, 31.205564, 29.927666, 'Fight between two people outside a cafe', NOW(3) - INTERVAL 29 MINUTE),
+            (@c4, 2, 31.194697, 29.922746, 'Lost child reported near the tram stop', NOW(3) - INTERVAL 16 MINUTE),
+            (@c5, 4, 31.204901, 29.918640, 'Building balcony partially collapsed', NOW(3) - INTERVAL 17 MINUTE),
+            (@c6, 2, 31.203050, 29.908906, 'Fight between two people outside a cafe', NOW(3) - INTERVAL 10 MINUTE),
+            (@c7, 1, 31.199338, 29.925250, 'Broken traffic light causing congestion', NOW(3) - INTERVAL 22 MINUTE),
+            (@c8, 4, 31.203997, 29.928407, 'Armed man threatening people near the market', NOW(3) - INTERVAL 14 MINUTE),
+            (@c9, 2, 31.207695, 29.912044, 'Lost child reported near the tram stop', NOW(3) - INTERVAL 26 MINUTE),
+            (@c10, 2, 31.204204, 29.927943, 'Fight between two people outside a cafe', NOW(3) - INTERVAL 28 MINUTE),
+            (@c1, 1, 31.200072, 29.910230, 'Broken traffic light causing congestion', NOW(3) - INTERVAL 4 MINUTE),
+            (@c2, 1, 31.199189, 29.908495, 'Minor fender bender, no injuries', NOW(3) - INTERVAL 14 MINUTE),
+            (@c3, 5, 31.201552, 29.927776, 'Major fire in a residential building, people trapped', NOW(3) - INTERVAL 19 MINUTE),
+            (@c4, 2, 31.205388, 29.913405, 'Water pipe burst flooding the sidewalk', NOW(3) - INTERVAL 1 MINUTE),
+            (@c5, 2, 31.204633, 29.928284, 'Fight between two people outside a cafe', NOW(3) - INTERVAL 4 MINUTE),
+            (@c6, 3, 31.191192, 29.922156, 'Gas smell reported in a residential building', NOW(3) - INTERVAL 24 MINUTE),
+            (@c7, 2, 31.207772, 29.926275, 'Small fire in a trash bin on the street', NOW(3) - INTERVAL 17 MINUTE),
+            (@c8, 4, 31.195113, 29.920547, 'Multiple injuries after a collision with a bus', NOW(3) - INTERVAL 28 MINUTE),
+            (@c9, 1, 31.203566, 29.914304, 'Broken traffic light causing congestion', NOW(3) - INTERVAL 21 MINUTE),
+            (@c10, 1, 31.193982, 29.911042, 'Abandoned vehicle blocking a side street', NOW(3) - INTERVAL 9 MINUTE),
+            (@c1, 1, 31.200239, 29.916399, 'Suspicious person near the building', NOW(3) - INTERVAL 16 MINUTE),
+            (@c2, 1, 31.205624, 29.916096, 'Minor fender bender, no injuries', NOW(3) - INTERVAL 12 MINUTE),
+            (@c3, 5, 31.207080, 29.909279, 'Collapsed wall with people under the debris', NOW(3) - INTERVAL 20 MINUTE),
+            (@c4, 4, 31.197461, 29.924360, 'Serious car crash, driver trapped', NOW(3) - INTERVAL 0 MINUTE),
+            (@c5, 5, 31.200287, 29.915083, 'Collapsed wall with people under the debris', NOW(3) - INTERVAL 14 MINUTE),
+            (@c6, 3, 31.196969, 29.910749, 'Robbery attempt reported at a pharmacy', NOW(3) - INTERVAL 18 MINUTE),
+            (@c7, 5, 31.202235, 29.911785, 'Hostage situation reported in a bank', NOW(3) - INTERVAL 16 MINUTE),
+            (@c8, 2, 31.194826, 29.921290, 'Lost child reported near the tram stop', NOW(3) - INTERVAL 19 MINUTE),
+            (@c9, 5, 31.195300, 29.923129, 'Hostage situation reported in a bank', NOW(3) - INTERVAL 12 MINUTE),
+            (@c10, 1, 31.191715, 29.921792, 'Suspicious person near the building', NOW(3) - INTERVAL 1 MINUTE),
+            (@c1, 4, 31.202768, 29.927750, 'Serious car crash, driver trapped', NOW(3) - INTERVAL 14 MINUTE),
+            (@c2, 1, 31.206726, 29.921658, 'Broken traffic light causing congestion', NOW(3) - INTERVAL 22 MINUTE),
+            (@c3, 2, 31.203315, 29.908630, 'Water pipe burst flooding the sidewalk', NOW(3) - INTERVAL 6 MINUTE),
+            (@c4, 2, 31.205237, 29.919054, 'Small fire in a trash bin on the street', NOW(3) - INTERVAL 5 MINUTE),
+            (@c5, 3, 31.203002, 29.912106, 'Person collapsed on the sidewalk, conscious', NOW(3) - INTERVAL 13 MINUTE),
+            (@c6, 3, 31.200694, 29.926429, 'Robbery attempt reported at a pharmacy', NOW(3) - INTERVAL 9 MINUTE),
+            (@c7, 4, 31.194470, 29.911869, 'Building balcony partially collapsed', NOW(3) - INTERVAL 15 MINUTE),
+            (@c8, 4, 31.209086, 29.925315, 'Armed man threatening people near the market', NOW(3) - INTERVAL 14 MINUTE),
+            (@c9, 3, 31.194285, 29.919106, 'Robbery attempt reported at a pharmacy', NOW(3) - INTERVAL 3 MINUTE),
+            (@c10, 2, 31.200591, 29.919219, 'Fight between two people outside a cafe', NOW(3) - INTERVAL 26 MINUTE),
+            (@c1, 3, 31.192802, 29.912701, 'Car accident, two vehicles, one person hurt', NOW(3) - INTERVAL 2 MINUTE),
+            (@c2, 3, 31.206915, 29.921759, 'Robbery attempt reported at a pharmacy', NOW(3) - INTERVAL 17 MINUTE),
+            (@c3, 3, 31.205200, 29.926039, 'Smoke coming from a ground-floor apartment', NOW(3) - INTERVAL 0 MINUTE),
+            (@c4, 2, 31.197435, 29.911492, 'Water pipe burst flooding the sidewalk', NOW(3) - INTERVAL 21 MINUTE),
+            (@c5, 1, 31.201402, 29.919506, 'Minor fender bender, no injuries', NOW(3) - INTERVAL 19 MINUTE),
+            (@c6, 3, 31.203988, 29.919872, 'Gas smell reported in a residential building', NOW(3) - INTERVAL 23 MINUTE),
+            (@c7, 5, 31.194960, 29.914389, 'Collapsed wall with people under the debris', NOW(3) - INTERVAL 21 MINUTE),
+            (@c8, 3, 31.201103, 29.910331, 'Person collapsed on the sidewalk, conscious', NOW(3) - INTERVAL 3 MINUTE),
+            (@c9, 2, 31.208288, 29.911797, 'Shop alarm ringing, door looks forced', NOW(3) - INTERVAL 24 MINUTE),
+            (@c10, 1, 31.197513, 29.925049, 'Minor fender bender, no injuries', NOW(3) - INTERVAL 16 MINUTE);
+
+--- FILE: server/src/main/resources/db/migration/V6__make_current_locations_lat_lng_nullable.sql ---
+ALTER TABLE current_locations
+    MODIFY COLUMN latitude  DECIMAL(9, 6) NULL,
+    MODIFY COLUMN longitude DECIMAL(9, 6) NULL;
+
+
+--- FILE: server/src/main/resources/db/migration/V7__drop_operators_last_seen_at.sql ---
+ALTER TABLE operators
+DROP
+COLUMN last_seen_at;
+
+--- FILE: tests/concurrency/README.md ---
+# README.md
+
+TODO
+
+
+--- FILE: tests/concurrency/concurrency_test.py ---
+# concurrency_test.py
+
