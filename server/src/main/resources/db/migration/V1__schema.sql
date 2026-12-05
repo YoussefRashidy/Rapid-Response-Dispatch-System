@@ -78,6 +78,8 @@ CREATE TABLE current_locations
     longitude   DECIMAL(9, 6) NOT NULL,
     recorded_at DATETIME(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     PRIMARY KEY (operator_id),
+
+    INDEX idx_current_locations_box (latitude, longitude, recorded_at),
     CONSTRAINT fk_current_locations_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE CASCADE,
     CONSTRAINT chk_current_locations_lat CHECK (latitude BETWEEN -90 AND 90),
     CONSTRAINT chk_current_locations_lng CHECK (longitude BETWEEN -180 AND 180)
