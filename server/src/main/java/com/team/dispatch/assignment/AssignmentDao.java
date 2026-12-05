@@ -42,7 +42,7 @@ public class AssignmentDao {
                 i.description,
                 i.created_at,
                 ROUND(TIMESTAMPDIFF(MICROSECOND,i.created_at,NOW(3))/1000000.0,2) AS wait_seconds,
-                ( sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0)* CAST(sc.config_value AS DECIMAL(10, 4)),2) AS effective_priority
+                ROUND(sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0) * CAST(sc.config_value AS DECIMAL(10, 4)), 2) AS effective_priority
                 FROM incidents i
                 JOIN severity_weights sw ON sw.severity = i.severity
                 CROSS JOIN system_config sc

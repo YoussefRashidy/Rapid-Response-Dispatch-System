@@ -64,6 +64,9 @@ CREATE TABLE incidents
     arrived_at  DATETIME(3)   NULL,
     resolved_at DATETIME(3)   NULL,
     PRIMARY KEY (id),
+    -- Pending-incident pick in assign_next_incident() and GET /api/admin/queue both filter
+    -- on status = 'pending', a small share of all incidents once history builds up.
+    INDEX idx_incidents_status (status),
     CONSTRAINT fk_incidents_reporter FOREIGN KEY (reporter_id) REFERENCES users (id),
     CONSTRAINT fk_incidents_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE SET NULL,
     CONSTRAINT fk_incidents_severity FOREIGN KEY (severity) REFERENCES severity_weights (severity),
