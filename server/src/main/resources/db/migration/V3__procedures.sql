@@ -18,6 +18,7 @@ CREATE PROCEDURE assign_next_incident(
     DECLARE v_aging_rate   DECIMAL(10, 4) DEFAULT 15.0000;
     DECLARE v_attempt      INT            DEFAULT 0;
     DECLARE v_done         INT            DEFAULT 0;
+    DECLARE v_skip         INT            DEFAULT 0;
 
     DECLARE cur_candidates CURSOR FOR
         SELECT operator_id
@@ -59,7 +60,7 @@ pick_highest_priority_incident_loop: LOOP
         IF v_attempt > 5 THEN
             SET p_status = 'CONTENTION_RETRY_EXCEEDED';
             LEAVE proc_body;
-END IF;
+        END IF;
 
         SET v_incident_id = NULL;
 
@@ -71,10 +72,14 @@ WHERE i.status = 'pending'
 ORDER BY (sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0) * v_aging_rate) DESC,
          i.created_at ASC,
          i.id ASC
-    LIMIT 1;
+    LIMIT v_skip , 1;
 
 IF v_incident_id IS NULL THEN
-            SET p_status = 'NO_PENDING_INCIDENT';
+            IF v_skip > 0 THEN
+            SET p_status = 'CONTENTION_RETRY_EXCEEDED';
+            ELSE THEN
+                SET p_status = 'NO_PENDING_INCIDENT';
+            END IF ;
             LEAVE proc_body;
 END IF;
 
@@ -86,10 +91,14 @@ SELECT status
 INTO v_inc_status
 FROM incidents
 WHERE id = v_incident_id
-    FOR UPDATE;
+FOR UPDATE SKIP LOCKED;
 
 IF v_inc_status = 'pending' THEN
             LEAVE pick_highest_priority_incident_loop;
+END IF;
+
+IF v_inc_status IS NULL THEN
+        SET v_skip = v_skip + 1;
 END IF;
 
 ROLLBACK;
@@ -149,5 +158,93 @@ END LOOP pick_highest_priority_incident_loop;
     SET p_status      = 'ASSIGNED';
 
 END proc_body$$
+
+DELIMITER ;
+
+
+DELIMITER $$
+
+CREATE PROCEDURE find_candidate_operators(
+    IN p_lat   DECIMAL(9, 6),
+    IN p_lng   DECIMAL(9, 6),
+    IN p_limit INT
+)
+BEGIN
+    DECLARE v_done       INT DEFAULT 0;
+    DECLARE v_found      INT DEFAULT 0;
+    DECLARE v_op_id      BIGINT;
+    DECLARE v_dist       DOUBLE;
+    DECLARE v_radius     DOUBLE;
+    DECLARE v_max_radius DOUBLE;
+    DECLARE v_max_age    INT;
+    DECLARE v_cutoff     DATETIME(3);
+    DECLARE v_dlat       DOUBLE;
+    DECLARE v_dlng       DOUBLE;
+    DECLARE v_lat_min    DECIMAL(10, 6);
+    DECLARE v_lat_max    DECIMAL(10, 6);
+    DECLARE v_lng_min    DECIMAL(10, 6);
+    DECLARE v_lng_max    DECIMAL(10, 6);
+
+    -- Variables are read when the cursor is opened, so each OPEN uses the current box.
+    DECLARE cur_nearby CURSOR FOR
+        SELECT cl.operator_id,
+               ST_Distance_Sphere(POINT(cl.longitude, cl.latitude), POINT(p_lng, p_lat)) AS dist
+        FROM current_locations cl
+                 STRAIGHT_JOIN operators o ON o.user_id = cl.operator_id
+        WHERE cl.latitude BETWEEN v_lat_min AND v_lat_max
+          AND cl.longitude BETWEEN v_lng_min AND v_lng_max
+          AND cl.recorded_at >= v_cutoff
+          AND o.status = 'available'
+        HAVING dist <= v_radius
+        ORDER BY dist, cl.operator_id
+        LIMIT p_limit;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
+
+    IF p_limit IS NULL OR p_limit < 1 THEN
+        SET p_limit = 5;
+    END IF;
+
+    SELECT COALESCE(MAX(CASE WHEN config_key = 'max_location_age_sec'      THEN CAST(config_value AS UNSIGNED) END), 15),
+           COALESCE(MAX(CASE WHEN config_key = 'candidate_initial_radius_m' THEN CAST(config_value AS DECIMAL(12, 2)) END), 1000),
+           COALESCE(MAX(CASE WHEN config_key = 'candidate_max_radius_m'     THEN CAST(config_value AS DECIMAL(12, 2)) END), 50000)
+    INTO v_max_age, v_radius, v_max_radius
+    FROM system_config
+    WHERE config_key IN ('max_location_age_sec', 'candidate_initial_radius_m', 'candidate_max_radius_m');
+
+    SET v_cutoff = NOW(3) - INTERVAL v_max_age SECOND;
+    SET v_radius = LEAST(v_radius, v_max_radius);
+
+    widen_loop: LOOP
+        DELETE FROM tmp_candidate_operators;
+
+        -- 1 degree of latitude is about 111,320 m. A degree of longitude shrinks by cos(latitude).
+        -- 1e-6 of padding keeps DECIMAL rounding from cutting off a point on the edge.
+        SET v_dlat    = v_radius / 111320;
+        SET v_dlng    = LEAST(v_dlat / GREATEST(COS(RADIANS(p_lat)), 0.000001), 360);
+        SET v_lat_min = p_lat - v_dlat - 0.000001;
+        SET v_lat_max = p_lat + v_dlat + 0.000001;
+        SET v_lng_min = p_lng - v_dlng - 0.000001;
+        SET v_lng_max = p_lng + v_dlng + 0.000001;
+
+        SET v_found = 0;
+        SET v_done  = 0;
+        OPEN cur_nearby;
+        fetch_loop: LOOP
+            FETCH cur_nearby INTO v_op_id, v_dist;
+            IF v_done = 1 THEN
+                LEAVE fetch_loop;
+            END IF;
+            INSERT INTO tmp_candidate_operators (operator_id, distance_m) VALUES (v_op_id, v_dist);
+            SET v_found = v_found + 1;
+        END LOOP fetch_loop;
+        CLOSE cur_nearby;
+
+        IF v_found >= p_limit OR v_radius >= v_max_radius THEN
+            LEAVE widen_loop;
+        END IF;
+        SET v_radius = LEAST(v_radius * 2, v_max_radius);
+    END LOOP widen_loop;
+END$$
 
 DELIMITER ;
