@@ -77,7 +77,7 @@ ORDER BY (sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 600000
 IF v_incident_id IS NULL THEN
             IF v_skip > 0 THEN
             SET p_status = 'CONTENTION_RETRY_EXCEEDED';
-            ELSE THEN
+            ELSE 
                 SET p_status = 'NO_PENDING_INCIDENT';
             END IF ;
             LEAVE proc_body;

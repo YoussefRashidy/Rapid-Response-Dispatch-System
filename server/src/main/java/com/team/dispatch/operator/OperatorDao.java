@@ -1,11 +1,16 @@
 package com.team.dispatch.operator;
 
+import com.team.dispatch.operator.OperatorDtos.OperatorResponse;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.math.BigDecimal;
+import java.sql.CallableStatement;
+import java.sql.Timestamp;
+import java.sql.Types;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,63 +18,194 @@ import java.util.Optional;
 public class OperatorDao {
 
     private final JdbcClient jdbcClient;
-    private final OperatorRowMapper operatorRowMapper = new OperatorRowMapper();
+    private final JdbcTemplate jdbcTemplate;
 
-    public OperatorDao(JdbcClient jdbcClient) {
+    private final RowMapper<Operator> operatorRowMapper = (rs, rowNum) -> new Operator(
+            rs.getLong("user_id"),
+            Status.fromDb(rs.getString("status")),
+            rs.getString("callsign"),
+            rs.getBoolean("pending_off_duty")
+    );
+
+    private final RowMapper<OperatorResponse> profileRowMapper = (rs, rowNum) -> new OperatorResponse(
+            rs.getLong("user_id"),
+            rs.getString("callsign"),
+            Status.fromDb(rs.getString("status")),
+            rs.getBoolean("pending_off_duty"),
+            rs.getBigDecimal("latitude"),
+            rs.getBigDecimal("longitude"),
+            rs.getObject("recorded_at", LocalDateTime.class)
+    );
+
+    public OperatorDao(JdbcClient jdbcClient, JdbcTemplate jdbcTemplate) {
         this.jdbcClient = jdbcClient;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
-    private static class OperatorRowMapper implements RowMapper<Operator> {
-        public Operator mapRow(ResultSet rs, int rowNum) throws SQLException {
-            long id = rs.getLong("user_id");
-            Status status = Status.fromDb(rs.getString("status"));
-            String callsign = rs.getString("callsign");
-
-            return new Operator(id, status, callsign);
-        }
+    public record DutyOnResult(Long sessionId, String status) {
     }
 
-    public void insertOperator(long id, Status status, String callsign) {
-        jdbcClient.sql("""
-                        INSERT INTO operators (user_id, status, callsign)
-                        VALUES (:user_id, :status, :callsign)
-                        """)
-                .param("user_id", id)
-                .param("status", status.dbValue())
-                .param("callsign", callsign)
-                .update();
+    public record LocationUpdateResult(LocalDateTime recordedAt, String status) {
     }
 
-    public Optional<Operator> findById(Long id) {
+    public record IncidentTransitionResult(Long incidentId, LocalDateTime timestamp, String status) {
+    }
+
+    public Optional<Operator> findById(long userId) {
         return jdbcClient.sql("""
-                        SELECT *
+                        SELECT user_id, status, callsign, pending_off_duty
                         FROM operators
                         WHERE user_id = :id
                         """)
-                .param("id", id)
+                .param("id", userId)
                 .query(operatorRowMapper)
                 .optional();
     }
 
-    public List<Operator> findAll() {
+    public Optional<OperatorResponse> findProfileById(long userId) {
         return jdbcClient.sql("""
-                        SELECT *
-                        FROM operators
-                        ORDER BY user_id
+                        SELECT o.user_id,
+                               o.callsign,
+                               o.status,
+                               o.pending_off_duty,
+                               cl.latitude,
+                               cl.longitude,
+                               cl.recorded_at
+                        FROM operators o
+                        LEFT JOIN current_locations cl ON cl.operator_id = o.user_id
+                        WHERE o.user_id = :id
                         """)
-                .query(operatorRowMapper)
+                .param("id", userId)
+                .query(profileRowMapper)
+                .optional();
+    }
+
+    public List<OperatorResponse> findAllProfiles() {
+        return jdbcClient.sql("""
+                        SELECT o.user_id,
+                               o.callsign,
+                               o.status,
+                               o.pending_off_duty,
+                               cl.latitude,
+                               cl.longitude,
+                               cl.recorded_at
+                        FROM operators o
+                        LEFT JOIN current_locations cl ON cl.operator_id = o.user_id
+                        ORDER BY o.user_id
+                        """)
+                .query(profileRowMapper)
                 .list();
     }
 
-    public boolean updateOperatorStatus(Long id, Status newStatus) {
-        int affectedRows = jdbcClient.sql("""
-                            UPDATE operators
-                            SET status = :newStatus
-                            WHERE user_id = :id
-                        """)
-                .param("newStatus", newStatus.dbValue())
-                .param("id", id)
-                .update();
-        return affectedRows > 0;
+    public String promoteToOperator(long userId, String callsign) {
+        return jdbcTemplate.execute(
+                con -> {
+                    CallableStatement cs = con.prepareCall("{CALL promote_to_operator(?, ?, ?)}");
+                    cs.setLong(1, userId);
+                    cs.setString(2, callsign);
+                    cs.registerOutParameter(3, Types.VARCHAR);
+                    return cs;
+                },
+                (CallableStatement cs) -> {
+                    cs.execute();
+                    return cs.getString(3);
+                }
+        );
+    }
+
+    public DutyOnResult goOnDuty(long operatorId, BigDecimal latitude, BigDecimal longitude) {
+        return jdbcTemplate.execute(
+                con -> {
+                    CallableStatement cs = con.prepareCall("{CALL go_on_duty(?, ?, ?, ?, ?)}");
+                    cs.setLong(1, operatorId);
+                    cs.setBigDecimal(2, latitude);
+                    cs.setBigDecimal(3, longitude);
+                    cs.registerOutParameter(4, Types.BIGINT);
+                    cs.registerOutParameter(5, Types.VARCHAR);
+                    return cs;
+                },
+                (CallableStatement cs) -> {
+                    cs.execute();
+                    return new DutyOnResult(cs.getObject(4, Long.class), cs.getString(5));
+                }
+        );
+    }
+
+    public String goOffDuty(long operatorId) {
+        return jdbcTemplate.execute(
+                con -> {
+                    CallableStatement cs = con.prepareCall("{CALL go_off_duty(?, ?)}");
+                    cs.setLong(1, operatorId);
+                    cs.registerOutParameter(2, Types.VARCHAR);
+                    return cs;
+                },
+                (CallableStatement cs) -> {
+                    cs.execute();
+                    return cs.getString(2);
+                }
+        );
+    }
+
+    public LocationUpdateResult updateLocation(long operatorId, BigDecimal latitude, BigDecimal longitude) {
+        return jdbcTemplate.execute(
+                con -> {
+                    CallableStatement cs = con.prepareCall("{CALL update_location(?, ?, ?, ?, ?)}");
+                    cs.setLong(1, operatorId);
+                    cs.setBigDecimal(2, latitude);
+                    cs.setBigDecimal(3, longitude);
+                    cs.registerOutParameter(4, Types.TIMESTAMP);
+                    cs.registerOutParameter(5, Types.VARCHAR);
+                    return cs;
+                },
+                (CallableStatement cs) -> {
+                    cs.execute();
+                    Timestamp ts = cs.getTimestamp(4);
+                    return new LocationUpdateResult(ts != null ? ts.toLocalDateTime() : null, cs.getString(5));
+                }
+        );
+    }
+
+    public IncidentTransitionResult markArrived(long operatorId) {
+        return jdbcTemplate.execute(
+                con -> {
+                    CallableStatement cs = con.prepareCall("{CALL mark_arrived(?, ?, ?, ?)}");
+                    cs.setLong(1, operatorId);
+                    cs.registerOutParameter(2, Types.BIGINT);
+                    cs.registerOutParameter(3, Types.TIMESTAMP);
+                    cs.registerOutParameter(4, Types.VARCHAR);
+                    return cs;
+                },
+                (CallableStatement cs) -> {
+                    cs.execute();
+                    Timestamp ts = cs.getTimestamp(3);
+                    return new IncidentTransitionResult(
+                            cs.getObject(2, Long.class),
+                            ts != null ? ts.toLocalDateTime() : null,
+                            cs.getString(4)
+                    );
+                }
+        );
+    }
+
+    public IncidentTransitionResult markResolved(long operatorId) {
+        return jdbcTemplate.execute(
+                con -> {
+                    CallableStatement cs = con.prepareCall("{CALL mark_resolved(?, ?, ?, ?)}");
+                    cs.setLong(1, operatorId);
+                    cs.registerOutParameter(2, Types.BIGINT);
+                    cs.registerOutParameter(3, Types.TIMESTAMP);
+                    cs.registerOutParameter(4, Types.VARCHAR);
+                    return cs;
+                },
+                (CallableStatement cs) -> {
+                    cs.execute();
+                    Timestamp ts = cs.getTimestamp(3);
+                    return new IncidentTransitionResult(
+                            cs.getObject(2, Long.class),
+                            ts != null ? ts.toLocalDateTime() : null,
+                            cs.getString(4)
+                    );
+                }
+        );
     }
 }

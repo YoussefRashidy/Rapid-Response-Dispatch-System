@@ -2,42 +2,69 @@ package com.team.dispatch.operator;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDateTime;
 
-public class OperatorDtos {
+public final class OperatorDtos {
+
+
+    public record PromoteOperatorRequest(
+            @NotNull @Positive Long userId,
+            @NotBlank @Size(max = 50) String callsign) {
+    }
+
+    public record LocationRequest(
+            @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") @Digits(integer = 3, fraction = 6)
+            BigDecimal latitude,
+            @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") @Digits(integer = 3, fraction = 6)
+            BigDecimal longitude) {
+    }
 
     public record OperatorResponse(
-            long id,
-            String name,
+            long userId,
+            String callsign,
+            Status status,
+            boolean pendingOffDuty,
             BigDecimal latitude,
             BigDecimal longitude,
-            Instant recordedAt
-    ) {
+            LocalDateTime lastRecordedAt) {
     }
 
-    public record CreateOperatorRequest(
-            @Positive long id,
-            @NotBlank @Size(max = 50) String callsign
-    ) {
+    public record DutyOnResponse(
+            long sessionId,
+            Status status,
+            Long assignedIncidentId) {
     }
 
-    public record UpdateStatusRequest(
-            @Positive long id,
-            @NotNull Status status
-    ) {
+    public record DutyOffResponse(
+            Status status,
+            boolean pendingOffDuty,
+            String message) {
     }
 
-    public record UpdateLocationRequest(
-            @Positive long id,
-            @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") BigDecimal latitude,
-            @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") BigDecimal longitude
-    ) {
+    public record LocationResponse(
+            BigDecimal latitude,
+            BigDecimal longitude,
+            LocalDateTime recordedAt) {
     }
 
+    public record ArriveResponse(
+            long incidentId,
+            String status,
+            LocalDateTime arrivedAt) {
+    }
+
+    public record ResolveResponse(
+            long resolvedIncidentId,
+            LocalDateTime resolvedAt,
+            Status operatorStatus,
+            boolean wentOffDuty,
+            Long nextAssignedIncidentId) {
+    }
 }

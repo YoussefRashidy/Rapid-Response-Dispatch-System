@@ -1,6 +1,10 @@
 -- V8__integrity_constraints_and_triggers.sql
 -- Database-level mutual exclusion, CHECK constraints, and lifecycle triggers on incidents.
+ALTER TABLE incidents DROP FOREIGN KEY fk_incidents_operator;
 
+ALTER TABLE incidents
+    ADD CONSTRAINT fk_incidents_operator
+    FOREIGN KEY (operator_id) REFERENCES operators (user_id);
 -- Generated column + UNIQUE index: NULL when resolved so history is preserved, unique per active operator.
 ALTER TABLE incidents
     ADD COLUMN active_operator_id BIGINT
