@@ -1,6 +1,6 @@
 ## How to run
 
-You need **Java 25** (matching `pom.xml`), **Maven 3.9+**, and **MySQL 8.0 or newer**. Get MySQL in either of the two ways below.
+You need **Java 25** (matching `pom.xml`), **Maven 3.9+**, and **MySQL 8.0.16 or newer** so the database enforces `CHECK` constraints. Get MySQL in either of the two ways below.
 
 ### Step 1: Start the database (pick ONE)
 
@@ -67,6 +67,15 @@ mysql --force -u dispatch -pdispatch dispatch < database/proofs/constraint_rejec
 ```
 
 See [tests/concurrency/README.md](tests/concurrency/README.md) to run the 50-thread concurrency burst tests (`concurrency_test.py`).
+
+To automatically create an isolated test database, apply its migrations, run the SQL proofs, concurrency scenarios, Maven tests, and a live integrity-endpoint check, use either command from the project root:
+
+```powershell
+./tests/run_checks.ps1
+./tests/run_checks.ps1 -Docker
+```
+
+The first command uses native MySQL. The second uses Docker Desktop and reads credentials and port from Compose settings. If the configured host port is busy, it selects a free port for this run. The script removes its temporary database and stops MySQL if it started the Compose service; pass `-KeepDatabase` to retain the database for inspection.
 
 ### Using different settings? (only if the defaults don't fit)
 The defaults are database `dispatch`, user `dispatch`, password `dispatch`, port `3306`.

@@ -34,10 +34,7 @@ public class IncidentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid incident data");
         }
 
-        // The report is already saved and committed at this point.
-        // TODO when the assignment owner's AssignmentService exists: try to dispatch now,
-        // inside try/catch so a failed assignment can never break or undo the report:
-        //   try { assignmentService.assignNext(); } catch (RuntimeException e) { log it }
+        // AssignmentTrigger's scheduled sweep picks up saved incidents about every two seconds.
 
         Optional<Incident> saved = incidentDao.findById(incidentId);
         if (saved.isEmpty()) {

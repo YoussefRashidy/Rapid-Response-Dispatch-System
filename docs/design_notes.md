@@ -18,8 +18,8 @@ Checking `SELECT status FROM operators WHERE user_id = ?` in Java and running `U
 
 Concurrency control combines row locking in the stored procedure with a storage-engine constraint on `incidents`:
 
-1. **Row locking with `FOR UPDATE SKIP LOCKED`**: Assignment transactions acquire an exclusive row lock on one `pending` incident and one `available` operator. `SKIP LOCKED` lets concurrent transactions pass over rows already claimed by in-flight transactions instead of blocking in a lock queue or triggering unnecessary lock-wait timeouts.
-2. **Stored generated column and unique index (`V8__integrity_constraints_and_triggers.sql`)**: `incidents` defines `active_operator_id BIGINT GENERATED ALWAYS AS (CASE WHEN status IN ('assigned', 'arrived') THEN operator_id ELSE NULL END) STORED` with `UNIQUE INDEX uq_incidents_active_operator (active_operator_id)`. Any bug or raw SQL path that attempts to give a second active incident to the same operator fails inside InnoDB with `ERROR 1062 (23000)`. Resolved rows compute `NULL` for `active_operator_id`, and MySQL allows multiple `NULL` entries in a unique index, preserving full assignment history on one table.
+1. **Row locking with `FOR UPDATE SKIP LOCKED`**: Assignment transactions acquire an exclusive lock on one `pending` incident and one `available` operator. The incident query uses `FOR UPDATE OF i SKIP LOCKED` so concurrent calls claim distinct queue rows without locking the shared severity-weight row. If every current candidate is temporarily locked, the procedure retries briefly; if its nearest operator batch is locked, it widens the candidate set while preserving distance order.
+2. **Stored generated column and unique index (`V8__integrity_constraints_and_triggers.sql`)**: `incidents` defines `active_operator_id BIGINT GENERATED ALWAYS AS (CASE WHEN status IN ('assigned', 'arrived') THEN operator_id ELSE NULL END) STORED` with `UNIQUE INDEX uq_incidents_active_operator (active_operator_id)`. Any bug or raw SQL path that attempts to give a second active incident to the same operator fails inside InnoDB with `ERROR 1062 (23000)`. Resolved rows compute `NULL` for `active_operator_id`, and MySQL allows multiple `NULL` entries in a unique index, preserving full assignment history on one table. The operator foreign key uses `ON DELETE RESTRICT`: MySQL disallows `SET NULL` when the foreign-key column is the base of a stored generated column, and restricting deletion also preserves incident attribution.
 
 ### Lifecycle, Hijack Prevention, and Row Checks
 
@@ -39,7 +39,13 @@ Concurrency control combines row locking in the stored procedure with a storage-
 
 The admin endpoint `GET /api/admin/integrity-check` runs the three verification queries (`zero_double_assignment`, busy operator without active incident, active incident with non-busy operator) over `JdbcTemplate`.
 
-TODO (Mostafa): Paste verified 0-row SQL output and `concurrency_test.py --mode real` output after running against Docker MySQL with `find_candidate_operators` merged.
+### Verification Status (Member 2)
+
+The Docker runner completed on MySQL 8.0.46 with Java 25.0.2. Migrations V1, V2, V3, V4, V6, V7, and V8 applied successfully; V5 was intentionally omitted to keep the concurrency baseline empty. `zero_double_assignment.sql` and `drift_checks.sql` returned zero rows. The rejection proof produced the expected `1062` duplicate-assignment error and two `1644` lifecycle errors.
+
+The real concurrency run passed all scenarios: 50 assignments with 50 operators; 5 assignments and 45 pending incidents with five operators; and one success plus one `1062` rejection in the direct-update race. Maven reported `Tests run: 6, Failures: 0, Errors: 0, Skipped: 0` and `BUILD SUCCESS`. The runner also started the server against the disposable database and confirmed `GET /api/admin/integrity-check` returned HTTP 200 with `healthy=true`.
+
+The runner dropped its generated `dispatch_test_*` database and restored MySQL's original `log_bin_trust_function_creators` value. It left the Compose service running because it was already running before the check began.
 
 ## 4. Operator Lifecycle (Slice 3)
 

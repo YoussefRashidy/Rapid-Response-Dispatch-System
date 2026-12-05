@@ -6,6 +6,14 @@ ALTER TABLE incidents
     ADD CONSTRAINT fk_incidents_operator
     FOREIGN KEY (operator_id) REFERENCES operators (user_id);
 -- Generated column + UNIQUE index: NULL when resolved so history is preserved, unique per active operator.
+-- Its base column cannot participate in an ON DELETE SET NULL foreign key, so preserve incident history with RESTRICT.
+ALTER TABLE incidents
+    DROP FOREIGN KEY fk_incidents_operator;
+
+ALTER TABLE incidents
+    ADD CONSTRAINT fk_incidents_operator
+        FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE RESTRICT;
+
 ALTER TABLE incidents
     ADD COLUMN active_operator_id BIGINT
         GENERATED ALWAYS AS (
