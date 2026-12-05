@@ -1,6 +1,6 @@
 ## How to run
 
-You need **Java 17+** and **MySQL 8.0 or newer**. Get MySQL in either of the two ways below, whichever is easier for you. They give the same result.
+You need **Java 25** (matching `pom.xml`), **Maven 3.9+**, and **MySQL 8.0 or newer**. Get MySQL in either of the two ways below.
 
 ### Step 1: Start the database (pick ONE)
 
@@ -20,11 +20,10 @@ docker compose down -v    # delete everything and start clean (then run "up -d" 
 > **Do you also have MySQL / Workbench installed on your computer?**
 > Then port 3306 is probably taken and Docker will fail with *"ports are not available"*.
 > Run Docker's MySQL on port 3307 instead:
-> 1. Create a file named `.env` in the project root containing exactly one line (no quotes, no spaces):
+> 1. Create a file named `.env` in the project root containing one line (no quotes, no spaces):
 >    ```
 >    DB_PORT=3307
 >    ```
->    
 > 2. Run `docker compose down` and then `docker compose up -d`.
 > 3. Tell the server to use port 3307 (see "Using different settings" below).
 >
@@ -39,10 +38,35 @@ GRANT ALL PRIVILEGES ON dispatch.* TO 'dispatch'@'%';
 ```
 You only do this once. To start clean later: `DROP DATABASE dispatch;` and run the first line again.
 
-### Step 2: Run the server
+### Step 2: Apply SQL migrations in order
+
+Flyway is disabled in `application.properties`, so run the SQL files in `server/src/main/resources/db/migration/` in version order against `dispatch`:
+
+1. `V1__schema.sql`
+2. `V2__seed_priority_config.sql`
+3. `V3__procedures.sql`
+4. `V4__triggers.sql`
+5. `V5__seed.sql` (seed accounts use password `password123`; run before `V8`)
+6. `V6__make_current_locations_lat_lng_nullable.sql`
+7. `V7__drop_operators_last_seen_at.sql`
+8. `V8__integrity_constraints_and_triggers.sql`
+
+### Step 3: Run the server
 Open the project in IntelliJ and run `DispatchApplication`
 (or, from the `server` folder: `mvn spring-boot:run`).
 
+Swagger UI is at `http://localhost:8080/swagger-ui.html`. A Postman collection is in [postman_collection.json](api-docs/postman_collection.json).
+
+### Step 4: Run integrity proofs and concurrency tests
+
+Run the SQL proofs:
+```bash
+mysql -u dispatch -pdispatch dispatch < database/proofs/zero_double_assignment.sql
+mysql -u dispatch -pdispatch dispatch < database/proofs/drift_checks.sql
+mysql --force -u dispatch -pdispatch dispatch < database/proofs/constraint_rejects_duplicate.sql
+```
+
+See [tests/concurrency/README.md](tests/concurrency/README.md) to run the 50-thread concurrency burst tests (`concurrency_test.py`).
 
 ### Using different settings? (only if the defaults don't fit)
 The defaults are database `dispatch`, user `dispatch`, password `dispatch`, port `3306`.

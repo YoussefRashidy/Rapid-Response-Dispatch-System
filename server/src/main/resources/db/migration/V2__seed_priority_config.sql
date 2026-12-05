@@ -14,6 +14,5 @@ VALUES ('aging_rate_per_min', '25.00', 'Priority points added per minute an inci
         'Number of nearest available operators evaluated by find_candidate_operators') AS new_row
 ON DUPLICATE KEY
 UPDATE
-    config_value =
-VALUES (config_value), description =
-VALUES (description);;
+    config_value = new_row.config_value,
+    description = new_row.description;

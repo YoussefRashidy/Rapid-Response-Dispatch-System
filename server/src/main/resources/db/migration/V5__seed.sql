@@ -102,9 +102,8 @@ INSERT INTO operators (user_id, status, callsign, last_seen_at) VALUES
         (@op11, 'off_duty',  'RR-11', NOW(3) - INTERVAL 15 MINUTE),
         (@op12, 'off_duty',  'RR-12', NOW(3) - INTERVAL 50 MINUTE)
 ON DUPLICATE KEY UPDATE
-                     status       = VALUES(status),
-                     callsign     = VALUES(callsign),
-                     last_seen_at = VALUES(last_seen_at);
+                     status   = VALUES(status),
+                     callsign = VALUES(callsign);
 
 -- 7. Current Locations (1-to-1 with operators inside the Alexandria test zone)
 INSERT INTO current_locations (operator_id, latitude, longitude, recorded_at) VALUES
