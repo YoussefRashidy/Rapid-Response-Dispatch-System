@@ -100,7 +100,7 @@ $queries = @(
        With = "CALL perf_time_pending_pick(@ms, @n)";         Without = "CALL perf_time_pending_pick(@ms, @n)" },
     @{ Key = "mine";       Label = "My incidents (by reporter)";              Index = "fk_incidents_reporter";
        With = "CALL perf_time_my_incidents(TRUE, @ms, @n)";   Without = "CALL perf_time_my_incidents(FALSE, @ms, @n)" },
-    @{ Key = "duty";       Label = "Active duty session (by operator)";       Index = "fk_duty_sessions_operator";
+    @{ Key = "duty";       Label = "Active duty session (by operator)";       Index = "uq_duty_sessions_one_open";
        With = "CALL perf_time_active_duty(TRUE, @ms, @n)";    Without = "CALL perf_time_active_duty(FALSE, @ms, @n)" },
     @{ Key = "updates";    Label = "Location update (write cost)";            Index = "idx_current_locations_box";
        With = "CALL perf_time_location_updates(@ms, @n)";     Without = "CALL perf_time_location_updates(@ms, @n)" }
@@ -192,7 +192,7 @@ LIMIT 1
         Hint = "IGNORE INDEX (fk_incidents_reporter)" }
     "Active duty session (first generated operator)" = @{
         Sql = "EXPLAIN ANALYZE SELECT * FROM duty_sessions {HINT} WHERE operator_id = @operator AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1"
-        Hint = "IGNORE INDEX (fk_duty_sessions_operator)" }
+        Hint = "IGNORE INDEX (uq_duty_sessions_one_open)" }
 }
 
 function Get-Explains {
