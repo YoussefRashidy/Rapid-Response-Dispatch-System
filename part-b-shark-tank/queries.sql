@@ -140,3 +140,47 @@ SELECT
 FROM ingredients i
          JOIN suppliers s ON s.supplier_id = i.supplier_id
 ORDER BY i.stock_quantity ASC, s.lead_time_days DESC;
+
+-- 9. Delivery Demand by Area (Kitchen Expansion Opportunities)
+SELECT
+    a.city,
+    a.district_zone,
+    COUNT(o.order_id) AS total_orders,
+    COUNT(DISTINCT o.user_id) AS unique_customers,
+    COUNT(DISTINCT a.address_id) AS delivery_addresses,
+    SUM(o.total_amount) AS total_revenue_egp,
+    ROUND(AVG(o.total_amount), 2) AS average_order_value_egp
+FROM orders o
+         JOIN addresses a ON a.address_id = o.address_id
+WHERE o.status <> 'CANCELLED'
+GROUP BY a.city, a.district_zone
+ORDER BY total_orders DESC, total_revenue_egp DESC;
+
+-- 10. Customer Retention & Repeat Purchase Rate
+WITH customer_order_counts AS (
+    SELECT
+        user_id,
+        COUNT(*) AS total_orders,
+        MIN(created_at) AS first_order_date,
+        MAX(created_at) AS last_order_date
+    FROM orders
+    WHERE status <> 'CANCELLED'
+    GROUP BY user_id
+)
+SELECT
+    COUNT(*) AS total_customers,
+    SUM(CASE
+            WHEN total_orders >= 2 THEN 1
+            ELSE 0
+        END) AS repeat_customers,
+    SUM(CASE
+            WHEN total_orders = 1 THEN 1
+            ELSE 0
+        END) AS one_time_customers,
+    ROUND(
+            SUM(CASE WHEN total_orders >= 2 THEN 1 ELSE 0 END)
+                / NULLIF(COUNT(*), 0) * 100,
+            2
+    ) AS repeat_purchase_rate_pct,
+    ROUND(AVG(total_orders), 2) AS average_orders_per_customer
+FROM customer_order_counts;

@@ -1,6 +1,6 @@
 -- schema.sql
 
-CREATE DATABASE IF NOT EXISTS fatties_db
+CREATE DATABASE IF NOT EXISTS fatis_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
