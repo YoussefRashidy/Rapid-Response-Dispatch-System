@@ -1,5 +1,7 @@
 package com.team.dispatch.incident;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.team.dispatch.assignment.AssignmentService;
 import com.team.dispatch.common.ApiException;
 import com.team.dispatch.incident.IncidentDtos.IncidentResponse;
 import com.team.dispatch.incident.IncidentDtos.ReportIncidentRequest;
@@ -15,9 +17,13 @@ import java.util.Optional;
 public class IncidentService {
 
     private final IncidentDao incidentDao;
+    private final AssignmentService assignmentService;
+    private static final Logger log = LoggerFactory.getLogger(IncidentService.class);
 
-    public IncidentService(IncidentDao incidentDao) {
+
+    public IncidentService(IncidentDao incidentDao, AssignmentService assignmentService) {
         this.incidentDao = incidentDao;
+        this.assignmentService = assignmentService;
     }
 
     public IncidentResponse report(long reporterId, ReportIncidentRequest request) {
@@ -35,9 +41,11 @@ public class IncidentService {
         }
 
         // The report is already saved and committed at this point.
-        // TODO when the assignment owner's AssignmentService exists: try to dispatch now,
-        // inside try/catch so a failed assignment can never break or undo the report:
-        //   try { assignmentService.assignNext(); } catch (RuntimeException e) { log it }
+        try {
+            assignmentService.triggerAssignment();
+        } catch (RuntimeException e) {
+            log.warn("Dispatch after report {} failed, will retry on the next trigger", incidentId, e);
+        }
 
         Optional<Incident> saved = incidentDao.findById(incidentId);
         if (saved.isEmpty()) {
