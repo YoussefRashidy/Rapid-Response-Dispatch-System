@@ -15,7 +15,7 @@ public class SystemConfigDao {
 
     public Optional<String> findValue(String key){
         String sql = "SELECT config_value from system_config where config_key = ?" ;
-        return jdbcTemplate.query(sql, (rs,rowNum) -> rs.getString("config_value")).stream().findFirst() ;
+        return jdbcTemplate.query(sql, (rs,rowNum) -> rs.getString("config_value"), key).stream().findFirst() ;
     }
 
     public int getInt(String key , int defaultValue){

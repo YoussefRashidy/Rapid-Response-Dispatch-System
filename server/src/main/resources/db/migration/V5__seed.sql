@@ -85,24 +85,23 @@ SET @op12 = (SELECT id FROM users WHERE email = 'operator12@dispatch.local');
 
 -- 6. Operators (1-to-1 with operator users)
 -- Note: op1 is 'busy' with an 'assigned' incident; op2 is 'busy' with an 'arrived' incident;
--- op3..op8 are 'available'; op9..op12 are 'off-duty'.
-INSERT INTO operators (user_id, status, callsign, last_seen_at) VALUES
-        (@op1,  'busy',      'RR-01', NOW(3) - INTERVAL 2 SECOND),
-        (@op2,  'busy',      'RR-02', NOW(3) - INTERVAL 1 SECOND),
-        (@op3,  'available', 'RR-03', NOW(3) - INTERVAL 2 SECOND),
-        (@op4,  'available', 'RR-04', NOW(3) - INTERVAL 3 SECOND),
-        (@op5,  'available', 'RR-05', NOW(3) - INTERVAL 1 SECOND),
-        (@op6,  'available', 'RR-06', NOW(3) - INTERVAL 4 SECOND),
-        (@op7,  'available', 'RR-07', NOW(3) - INTERVAL 2 SECOND),
-        (@op8,  'available', 'RR-08', NOW(3) - INTERVAL 3 SECOND),
-        (@op9,  'off-duty',  'RR-09', NOW(3) - INTERVAL 25 MINUTE),
-        (@op10, 'off-duty',  'RR-10', NOW(3) - INTERVAL 40 MINUTE),
-        (@op11, 'off-duty',  'RR-11', NOW(3) - INTERVAL 15 MINUTE),
-        (@op12, 'off-duty',  'RR-12', NOW(3) - INTERVAL 50 MINUTE)
+-- op3..op8 are 'available'; op9..op12 are 'off_duty'.
+INSERT INTO operators (user_id, status, callsign) VALUES
+        (@op1,  'busy',      'RR-01'),
+        (@op2,  'busy',      'RR-02'),
+        (@op3,  'available', 'RR-03'),
+        (@op4,  'available', 'RR-04'),
+        (@op5,  'available', 'RR-05'),
+        (@op6,  'available', 'RR-06'),
+        (@op7,  'available', 'RR-07'),
+        (@op8,  'available', 'RR-08'),
+        (@op9,  'off_duty',  'RR-09'),
+        (@op10, 'off_duty',  'RR-10'),
+        (@op11, 'off_duty',  'RR-11'),
+        (@op12, 'off_duty',  'RR-12')
 ON DUPLICATE KEY UPDATE
-                     status       = VALUES(status),
-                     callsign     = VALUES(callsign),
-                     last_seen_at = VALUES(last_seen_at);
+                     status   = VALUES(status),
+                     callsign = VALUES(callsign);
 
 -- 7. Current Locations (1-to-1 with operators inside the Alexandria test zone)
 INSERT INTO current_locations (operator_id, latitude, longitude, recorded_at) VALUES
