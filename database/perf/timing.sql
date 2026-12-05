@@ -17,16 +17,18 @@
 --                            1,000 calls, generated citizens 1..1000
 --   perf_time_active_duty    DutySessionDao.findActiveDutySessionByOperatorId
 --                            1,000 calls, generated operators 1..1000
---   perf_time_location_updates  LocationDao.updateOperatorLocation
---                            10,000 updates
+--   perf_time_location_updates  the write in update_location()     V10__operator_lifecycle_procedures.sql
+--                            10,000 updates by primary key
 --
 -- "Without index" is measured in two ways:
 --   * Our own indexes (idx_current_locations_box, idx_incidents_status) are
 --     dropped by run_timing.ps1 and added back afterwards, so the real query or
 --     procedure runs unchanged.
---   * Foreign-key indexes (reporter_id, duty_sessions.operator_id) can't be
---     dropped while the foreign key exists, so for those p_use_index = 0 adds
---     IGNORE INDEX to the same query.
+--   * Indexes a foreign key depends on can't be dropped while the foreign key
+--     exists, so for those p_use_index = 0 adds IGNORE INDEX to the same query:
+--     fk_incidents_reporter (incidents.reporter_id) and uq_duty_sessions_one_open
+--     (duty_sessions.operator_id). The second comes from V9; MySQL then drops the
+--     foreign key's own index fk_duty_sessions_operator because it is redundant.
 -- ------------------------------------------------------------------
 
 -- The timing runs take minutes, much longer than the 15-second freshness window.
@@ -163,7 +165,7 @@ BEGIN
             WHERE operator_id = v_operator AND ended_at IS NULL
             ORDER BY started_at DESC LIMIT 1;
         ELSE
-            SELECT id INTO v_session FROM duty_sessions IGNORE INDEX (fk_duty_sessions_operator)
+            SELECT id INTO v_session FROM duty_sessions IGNORE INDEX (uq_duty_sessions_one_open)
             WHERE operator_id = v_operator AND ended_at IS NULL
             ORDER BY started_at DESC LIMIT 1;
         END IF;
