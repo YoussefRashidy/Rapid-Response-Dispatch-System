@@ -1,5 +1,9 @@
 -- V1__schema.sql
 -- 1. users
+DROP DATABASE IF EXISTS dispatch;
+CREATE DATABASE dispatch CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE dispatch;
+
 CREATE TABLE users (
        id            BIGINT NOT NULL AUTO_INCREMENT,
        role          ENUM('citizen', 'operator', 'admin') NOT NULL DEFAULT 'citizen',
