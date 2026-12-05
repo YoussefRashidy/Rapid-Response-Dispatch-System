@@ -18,6 +18,7 @@ CREATE PROCEDURE assign_next_incident(
     DECLARE v_aging_rate   DECIMAL(10, 4) DEFAULT 15.0000;
     DECLARE v_attempt      INT            DEFAULT 0;
     DECLARE v_done         INT            DEFAULT 0;
+    DECLARE v_skip         INT            DEFAULT 0;
 
     DECLARE cur_candidates CURSOR FOR
         SELECT operator_id
@@ -59,7 +60,7 @@ pick_highest_priority_incident_loop: LOOP
         IF v_attempt > 5 THEN
             SET p_status = 'CONTENTION_RETRY_EXCEEDED';
             LEAVE proc_body;
-END IF;
+        END IF;
 
         SET v_incident_id = NULL;
 
@@ -71,10 +72,14 @@ WHERE i.status = 'pending'
 ORDER BY (sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0) * v_aging_rate) DESC,
          i.created_at ASC,
          i.id ASC
-    LIMIT 1;
+    LIMIT v_skip , 1;
 
 IF v_incident_id IS NULL THEN
-            SET p_status = 'NO_PENDING_INCIDENT';
+            IF v_skip > 0 THEN
+            SET p_status = 'CONTENTION_RETRY_EXCEEDED';
+            ELSE THEN
+                SET p_status = 'NO_PENDING_INCIDENT';
+            END IF ;
             LEAVE proc_body;
 END IF;
 
@@ -86,10 +91,14 @@ SELECT status
 INTO v_inc_status
 FROM incidents
 WHERE id = v_incident_id
-    FOR UPDATE;
+FOR UPDATE SKIP LOCKED;
 
 IF v_inc_status = 'pending' THEN
             LEAVE pick_highest_priority_incident_loop;
+END IF;
+
+IF v_inc_status IS NULL THEN
+        SET v_skip = v_skip + 1;
 END IF;
 
 ROLLBACK;
