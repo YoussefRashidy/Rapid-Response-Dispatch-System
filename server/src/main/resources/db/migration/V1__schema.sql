@@ -68,7 +68,7 @@ CREATE TABLE incidents
     -- on status = 'pending', a small share of all incidents once history builds up.
     INDEX idx_incidents_status (status),
     CONSTRAINT fk_incidents_reporter FOREIGN KEY (reporter_id) REFERENCES users (id),
-    CONSTRAINT fk_incidents_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE SET NULL,
+    CONSTRAINT fk_incidents_operator FOREIGN KEY (operator_id) REFERENCES operators (user_id) ON DELETE RESTRICT,
     CONSTRAINT fk_incidents_severity FOREIGN KEY (severity) REFERENCES severity_weights (severity),
     CONSTRAINT chk_incidents_desc_not_blank CHECK (CHAR_LENGTH(TRIM(description)) > 0)
 );

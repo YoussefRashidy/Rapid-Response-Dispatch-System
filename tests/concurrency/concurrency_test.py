@@ -221,6 +221,9 @@ def main():
         print(f"[1/3] Contention test ({args.threads} incidents, {args.threads} operators, {args.threads} threads, mode={args.mode})...")
         seed_scenario(conn, args.threads, args.threads)
         results_1 = run_burst(args, args.threads)
+        failed_results = [result for result in results_1 if result[2] != "ASSIGNED"]
+        if failed_results:
+            print(f"      Thread failures ({len(failed_results)}): {failed_results[:10]}")
         verify_invariants(conn, expected_assigned=args.threads, expected_pending=0)
         print(f"      PASS: {sum(1 for r in results_1 if r[2] == 'ASSIGNED')} assigned, 0 double assignments, 0 drift rows.")
         cleanup(conn)
