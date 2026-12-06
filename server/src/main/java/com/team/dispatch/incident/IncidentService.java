@@ -1,23 +1,28 @@
 package com.team.dispatch.incident;
 
+import com.team.dispatch.assignment.AssignmentTrigger;
 import com.team.dispatch.common.ApiException;
 import com.team.dispatch.incident.IncidentDtos.IncidentResponse;
 import com.team.dispatch.incident.IncidentDtos.ReportIncidentRequest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class IncidentService {
+    private static final Logger log = LoggerFactory.getLogger(AssignmentTrigger.class);
 
     private final IncidentDao incidentDao;
+    private final AssignmentTrigger assignmentTrigger;
 
-    public IncidentService(IncidentDao incidentDao) {
+    public IncidentService(IncidentDao incidentDao, AssignmentTrigger assignmentTrigger) {
         this.incidentDao = incidentDao;
+        this.assignmentTrigger = assignmentTrigger;
     }
 
     public IncidentResponse report(long reporterId, ReportIncidentRequest request) {
@@ -35,6 +40,11 @@ public class IncidentService {
         }
 
         // AssignmentTrigger's scheduled sweep picks up saved incidents about every two seconds.
+        try{
+            assignmentTrigger.fire();
+        }catch(Exception e){
+            log.warn(e.getMessage(), "couldn't assign incident");
+        }
 
         Optional<Incident> saved = incidentDao.findById(incidentId);
         if (saved.isEmpty()) {
