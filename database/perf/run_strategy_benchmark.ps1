@@ -36,7 +36,8 @@ param(
     [int]     $Searches         = 50,
     [int]     $FullScanSearches = 20,
     [int]     $Rounds           = 3,
-    [int]     $Updates          = 10000
+    [int]     $Updates          = 10000,
+    [switch]  $Docker
 )
 
 $ErrorActionPreference = "Stop"
@@ -57,25 +58,59 @@ if (($sizeList | Measure-Object -Maximum).Maximum -gt 100000) {
     throw "Sizes above 100000 need a bigger bench_seq table in strategy_benchmark.sql."
 }
 
-# --- Locate mysql ------------------------------------------------------------
-if (-not (Get-Command $MySql -ErrorAction SilentlyContinue)) {
-    $fallback = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"
-    if (Test-Path $fallback) { $MySql = $fallback }
-    else { throw "mysql client not found. Pass its path with -MySql." }
-}
-
 $perfDir     = $PSScriptRoot
 $repoRoot    = (Resolve-Path (Join-Path $perfDir "..\..")).Path
 $resultsFile = Join-Path $perfDir "strategy_results.md"
 
-$env:MYSQL_PWD = $Password
+# --- Locate mysql or Docker Compose mysql ------------------------------------
+$useDocker = [bool]$Docker
+$mysqlBin = $null
+if (-not $useDocker) {
+    $cmd = Get-Command $MySql -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { $mysqlBin = $cmd.Source }
+    elseif (Test-Path "C:\Program Files\MySQL") {
+        $mysqlBin = Get-ChildItem -Path "C:\Program Files\MySQL" -Filter "mysql.exe" -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+    }
+    if (-not $mysqlBin) {
+        if (Get-Command docker -ErrorAction SilentlyContinue) { $useDocker = $true }
+        else { throw "mysql client not found. Pass its path with -MySql or run with Docker." }
+    }
+}
+
+$dockerExe = $null
+if ($useDocker) {
+    $dockerExe = (Get-Command docker -ErrorAction Stop | Select-Object -First 1).Source
+    $running = & $dockerExe compose --project-directory $repoRoot ps --status running --services mysql 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not ($running -contains "mysql")) {
+        throw "Docker Compose 'mysql' service is not running. Start it with 'docker compose up -d mysql' first."
+    }
+    if (-not $PSBoundParameters.ContainsKey("Password")) {
+        $cfgJson = (& $dockerExe compose --project-directory $repoRoot config --format json 2>$null) -join "`n"
+        if ($cfgJson) {
+            $cfg = $cfgJson | ConvertFrom-Json
+            if ($cfg.services.mysql.environment.MYSQL_ROOT_PASSWORD) {
+                $Password = [string]$cfg.services.mysql.environment.MYSQL_ROOT_PASSWORD
+            }
+        }
+    }
+}
 
 function Invoke-Sql {
-    param([string]$Sql, [switch]$NoDatabase)
-    $mysqlArgs = @("--host=$HostName", "--port=$Port", "--user=$User", "--default-character-set=utf8mb4", "-N", "-B")
+    param([string]$Sql, [switch]$NoDatabase, [switch]$Stdin)
+    $mysqlArgs = @("--user=$User", "--default-character-set=utf8mb4", "-N", "-B")
+    if (-not $useDocker) { $mysqlArgs = @("--host=$HostName", "--port=$Port") + $mysqlArgs }
     if (-not $NoDatabase) { $mysqlArgs += "--database=$Database" }
-    $mysqlArgs += @("-e", $Sql)
-    $out = & $MySql @mysqlArgs
+    if (-not $Stdin) { $mysqlArgs += @("-e", $Sql) }
+
+    if ($useDocker) {
+        $dockerArgs = @("compose", "--project-directory", $repoRoot, "exec", "-T", "-e", "MYSQL_PWD=$Password", "mysql", "mysql") + $mysqlArgs
+        $out = if ($Stdin) { $Sql | & $dockerExe @dockerArgs } else { & $dockerExe @dockerArgs }
+    }
+    else {
+        $env:MYSQL_PWD = $Password
+        $out = if ($Stdin) { $Sql | & $mysqlBin @mysqlArgs } else { & $mysqlBin @mysqlArgs }
+    }
     if ($LASTEXITCODE -ne 0) {
         throw "mysql failed ($LASTEXITCODE) on: $($Sql.Substring(0, [Math]::Min(120, $Sql.Length)))"
     }
@@ -134,7 +169,7 @@ $sw = [Diagnostics.Stopwatch]::StartNew()
 
 Write-Host "Recreating database $Database on ${HostName}:$Port ..."
 Invoke-Sql "DROP DATABASE IF EXISTS $Database; CREATE DATABASE $Database;" -NoDatabase | Out-Null
-Invoke-Sql ("source " + ((Join-Path $perfDir "strategy_benchmark.sql") -replace '\\', '/')) | Out-Null
+Invoke-Sql (Get-Content -Raw -LiteralPath (Join-Path $perfDir "strategy_benchmark.sql")) -Stdin | Out-Null
 
 # --- Searches -------------------------------------------------------------------
 $searchRows = @()

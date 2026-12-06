@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
     [switch]$Docker,
+    [switch]$Native,
     [string]$MySqlHost = '127.0.0.1',
     [int]$MySqlPort = 3306,
     [string]$AdminUser = 'root',
@@ -10,25 +11,41 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $Native) { $Docker = $true }
+$isWindowsOs = ($env:OS -eq 'Windows_NT') -or ($PSVersionTable.PSEdition -eq 'Desktop') -or ($IsWindows -eq $true)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$pythonExe = (Get-Command python.exe -ErrorAction Stop).Source
-$mavenExe = (Get-Command mvn.cmd -ErrorAction Stop).Source
+$pythonExe = (Get-Command python -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+if (-not $pythonExe) { $pythonExe = (Get-Command python3 -ErrorAction Stop | Select-Object -First 1).Source }
+$mavenExe = (Get-Command mvn -ErrorAction Stop | Select-Object -First 1).Source
 $dockerExe = $null
 $mysqlExe = $null
 $composeWasRunning = $false
 
 $javaHomes = @()
 if ($env:JAVA_HOME) { $javaHomes += $env:JAVA_HOME }
-$pathJava = Get-Command java.exe -ErrorAction SilentlyContinue
+$pathJava = Get-Command java -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($pathJava) { $javaHomes += (Split-Path (Split-Path $pathJava.Source -Parent) -Parent) }
-foreach ($javaRoot in @((Join-Path $env:ProgramFiles 'Java'), (Join-Path $env:ProgramFiles 'Eclipse Adoptium'), (Join-Path $env:USERPROFILE '.jdks'))) {
-    if (Test-Path -LiteralPath $javaRoot) {
-        $javaHomes += Get-ChildItem -LiteralPath $javaRoot -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+$javaRoots = if ($isWindowsOs) {
+    @((Join-Path $env:ProgramFiles 'Java'), (Join-Path $env:ProgramFiles 'Eclipse Adoptium'), (Join-Path $env:USERPROFILE '.jdks'))
+}
+else {
+    @('/usr/lib/jvm', '/Library/Java/JavaVirtualMachines', '/opt/homebrew/opt', (Join-Path $HOME '.jdks'))
+}
+foreach ($javaRoot in $javaRoots) {
+    if ($javaRoot -and (Test-Path -LiteralPath $javaRoot)) {
+        $javaHomes += Get-ChildItem -LiteralPath $javaRoot -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+            $macHome = Join-Path $_.FullName 'Contents/Home'
+            $brewHome = Join-Path $_.FullName 'libexec/openjdk.jdk/Contents/Home'
+            if (Test-Path -LiteralPath $macHome) { $macHome }
+            elseif (Test-Path -LiteralPath $brewHome) { $brewHome }
+            else { $_.FullName }
+        }
     }
 }
+$javaBin = if ($isWindowsOs) { 'bin\java.exe' } else { 'bin/java' }
 $javaHome25 = $null
 foreach ($javaHome in ($javaHomes | Select-Object -Unique)) {
-    $candidateJava = Join-Path $javaHome 'bin\java.exe'
+    $candidateJava = Join-Path $javaHome $javaBin
     if (-not (Test-Path -LiteralPath $candidateJava)) { continue }
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
@@ -38,7 +55,7 @@ foreach ($javaHome in ($javaHomes | Select-Object -Unique)) {
     finally {
         $ErrorActionPreference = $previousErrorActionPreference
     }
-    if ($candidateVersion -match 'version "25\.') {
+    if ($candidateVersion -match 'version "25(\.|")') {
         $javaHome25 = $javaHome
         break
     }
@@ -48,7 +65,11 @@ if (-not $javaHome25) {
 }
 
 if ($Docker) {
-    $dockerExe = (Get-Command docker.exe -ErrorAction Stop).Source
+    $dockerExe = (Get-Command docker -ErrorAction Stop | Select-Object -First 1).Source
+    & $dockerExe info 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Docker is not running. Start Docker Desktop and re-run ./tests/run_checks.ps1.'
+    }
     $configOutput = & $dockerExe compose --project-directory $repoRoot config --format json 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "Could not read Docker Compose settings: $($configOutput -join ' ')"
@@ -65,30 +86,6 @@ if ($Docker) {
         throw 'The mysql service must define MYSQL_USER, MYSQL_PASSWORD, and MYSQL_ROOT_PASSWORD.'
     }
 
-    $publishedPort = $mysqlService.ports | Where-Object { $_.target -eq 3306 } | Select-Object -First 1
-    if (-not $publishedPort) { throw 'The mysql service must publish container port 3306 for the Python test.' }
-    $MySqlPort = [int]$publishedPort.published
-    $portProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $MySqlPort)
-    try {
-        $portProbe.Start()
-        $portAvailable = $true
-    }
-    catch {
-        $portAvailable = $false
-    }
-    finally {
-        $portProbe.Stop()
-    }
-
-    $overrideComposePort = -not $portAvailable
-    if ($overrideComposePort) {
-        $portProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, 0)
-        $portProbe.Start()
-        $MySqlPort = [int]$portProbe.LocalEndpoint.Port
-        $portProbe.Stop()
-        Write-Host "Configured port $($publishedPort.published) is busy; using available port $MySqlPort for this run."
-    }
-
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
@@ -100,29 +97,73 @@ if ($Docker) {
     }
     $composeWasRunning = $runningServicesExitCode -eq 0 -and $runningServices -contains 'mysql'
 
-    Write-Host 'Starting the Docker Compose MySQL service.'
-    # Compose writes normal progress messages to stderr; don't let Stop treat them as failures.
-    $previousErrorActionPreference = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    $hadDbPort = Test-Path Env:DB_PORT
-    $previousDbPort = $env:DB_PORT
-    try {
-        if ($overrideComposePort) { $env:DB_PORT = "$MySqlPort" }
-        $upOutput = & $dockerExe compose --project-directory $repoRoot up -d mysql 2>&1
-        $upExitCode = $LASTEXITCODE
+    if ($composeWasRunning) {
+        $portLines = & $dockerExe compose --project-directory $repoRoot port mysql 3306 2>&1
+        $portExit = $LASTEXITCODE
+        $portLine = if ($portLines) { ($portLines | Select-Object -First 1).ToString().Trim() } else { '' }
+        if ($portExit -eq 0 -and $portLine -match ':(\d+)$') {
+            $MySqlPort = [int]$Matches[1]
+        }
+        else {
+            $publishedPort = $mysqlService.ports | Where-Object { $_.target -eq 3306 } | Select-Object -First 1
+            if (-not $publishedPort) { throw 'The mysql service must publish container port 3306 for the Python test.' }
+            $MySqlPort = [int]$publishedPort.published
+        }
+        Write-Host "Using running Docker Compose MySQL service on port $MySqlPort."
     }
-    finally {
-        if ($hadDbPort) { $env:DB_PORT = $previousDbPort }
-        else { Remove-Item Env:DB_PORT -ErrorAction SilentlyContinue }
-        $ErrorActionPreference = $previousErrorActionPreference
-    }
-    $upOutput | ForEach-Object { Write-Host $_ }
-    if ($upExitCode -ne 0) {
-        throw 'Could not start Docker Compose MySQL. Start Docker Desktop, then run this command again.'
+    else {
+        $publishedPort = $mysqlService.ports | Where-Object { $_.target -eq 3306 } | Select-Object -First 1
+        if (-not $publishedPort) { throw 'The mysql service must publish container port 3306 for the Python test.' }
+        $MySqlPort = [int]$publishedPort.published
+        $portProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, $MySqlPort)
+        try {
+            $portProbe.Start()
+            $portAvailable = $true
+        }
+        catch {
+            $portAvailable = $false
+        }
+        finally {
+            $portProbe.Stop()
+        }
+
+        if (-not $portAvailable) {
+            $portProbe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Any, 0)
+            $portProbe.Start()
+            $MySqlPort = [int]$portProbe.LocalEndpoint.Port
+            $portProbe.Stop()
+            Write-Host "Configured port $($publishedPort.published) is busy; using available port $MySqlPort for this run."
+        }
+
+        Write-Host 'Starting the Docker Compose MySQL service.'
+        # Compose writes normal progress messages to stderr; don't let Stop treat them as failures.
+        $previousErrorActionPreference = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $hadDbPort = Test-Path Env:DB_PORT
+        $previousDbPort = $env:DB_PORT
+        try {
+            if (-not $portAvailable) { $env:DB_PORT = "$MySqlPort" }
+            $upOutput = & $dockerExe compose --project-directory $repoRoot up -d mysql 2>&1
+            $upExitCode = $LASTEXITCODE
+        }
+        finally {
+            if ($hadDbPort) { $env:DB_PORT = $previousDbPort }
+            else { Remove-Item Env:DB_PORT -ErrorAction SilentlyContinue }
+            $ErrorActionPreference = $previousErrorActionPreference
+        }
+        $upOutput | ForEach-Object { Write-Host $_ }
+        if ($upExitCode -ne 0) {
+            throw 'Could not start Docker Compose MySQL. Start Docker Desktop, then run this command again.'
+        }
     }
 }
 else {
-    $mysqlExe = (Get-Command mysql.exe -ErrorAction Stop).Source
+    $mysqlCmd = Get-Command mysql -ErrorAction SilentlyContinue | Select-Object -First 1
+    $mysqlExe = if ($mysqlCmd) { $mysqlCmd.Source } elseif ($isWindowsOs) {
+        Get-ChildItem -Path 'C:\Program Files\MySQL' -Filter 'mysql.exe' -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+    }
+    if (-not $mysqlExe) { throw 'MySQL client (mysql) was not found. Add it to PATH or run with -Docker.' }
     $adminPassword = $env:MYSQL_ADMIN_PASSWORD
     if ($null -eq $adminPassword) {
         $securePassword = Read-Host "MySQL administrator password for '$AdminUser'" -AsSecureString
@@ -195,6 +236,9 @@ function Invoke-TestSqlFile {
     $sqlPath = Join-Path $repoRoot $RelativePath
     Write-Host "Applying $RelativePath"
     $sql = Get-Content -Raw -LiteralPath $sqlPath
+    if ($RelativePath -match 'V1__schema\.sql$') {
+        $sql = [regex]::Replace($sql, '(?im)^\s*(DROP\s+DATABASE|CREATE\s+DATABASE|USE\s+dispatch)[^\r\n]*\r?\n?', '')
+    }
     $result = Invoke-MySql -Password $DatabasePassword -Arguments $clientArgs -InputText $sql
     $result.Output | ForEach-Object { Write-Host $_ }
     if ($result.ExitCode -ne 0) {
@@ -208,6 +252,9 @@ function Assert-EmptySqlResult {
     $sqlPath = Join-Path $repoRoot $RelativePath
     Write-Host "Checking zero-row proof $RelativePath"
     $sql = Get-Content -Raw -LiteralPath $sqlPath
+    if ($RelativePath -match 'V1__schema\.sql$') {
+        $sql = [regex]::Replace($sql, '(?im)^\s*(DROP\s+DATABASE|CREATE\s+DATABASE|USE\s+dispatch)[^\r\n]*\r?\n?', '')
+    }
     $result = Invoke-MySql -Password $DatabasePassword -Arguments (@('--batch', '--skip-column-names') + $clientArgs) -InputText $sql
     if ($result.ExitCode -ne 0) {
         throw "MySQL failed while running $RelativePath (exit code $($result.ExitCode))."
@@ -268,7 +315,9 @@ try {
     $escapedPassword = $DatabasePassword.Replace("'", "''")
     $grantSql = @"
 CREATE USER IF NOT EXISTS '$escapedUser'@'%' IDENTIFIED BY '$escapedPassword';
+CREATE USER IF NOT EXISTS '$escapedUser'@'localhost' IDENTIFIED BY '$escapedPassword';
 GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'%';
+GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
 "@
     $granted = Invoke-MySql -Password $adminPassword -Arguments $adminArgs -InputText $grantSql
     $granted.Output | ForEach-Object { Write-Host $_ }
@@ -290,7 +339,9 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'%';
         'V4__triggers.sql',
         'V6__make_current_locations_lat_lng_nullable.sql',
         'V7__drop_operators_last_seen_at.sql',
-        'V8__integrity_constraints_and_triggers.sql'
+        'V8__integrity_constraints_and_triggers.sql',
+        'V9__operator_lifecycle_schema_edit.sql',
+        'V10__operator_lifecycle_procedures.sql'
     )
     foreach ($migration in $testMigrations) {
         Invoke-TestSqlFile "server/src/main/resources/db/migration/$migration"
@@ -309,15 +360,20 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'%';
         throw 'Constraint proof did not show the expected 1062 and two 1644 errors.'
     }
 
-    $venvPython = Join-Path $repoRoot '.venv\Scripts\python.exe'
-    if (-not (Test-Path -LiteralPath $venvPython)) {
-        & $pythonExe -m venv (Join-Path $repoRoot '.venv')
-        if ($LASTEXITCODE -ne 0) { throw 'Could not create the local Python virtual environment.' }
-    }
-    & $venvPython -c 'import mysql.connector' 2>$null
+    $runnerPython = $pythonExe
+    & $runnerPython -c 'import mysql.connector' 2>$null
     if ($LASTEXITCODE -ne 0) {
-        & $venvPython -m pip install mysql-connector-python
-        if ($LASTEXITCODE -ne 0) { throw 'Could not install mysql-connector-python.' }
+        $venvRel = if ($isWindowsOs) { '.venv\Scripts\python.exe' } else { '.venv/bin/python' }
+        $runnerPython = Join-Path $repoRoot $venvRel
+        if (-not (Test-Path -LiteralPath $runnerPython)) {
+            & $pythonExe -m venv (Join-Path $repoRoot '.venv')
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create the local Python virtual environment.' }
+        }
+        & $runnerPython -c 'import mysql.connector' 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            & $runnerPython -m pip install mysql-connector-python
+            if ($LASTEXITCODE -ne 0) { throw 'Could not install mysql-connector-python.' }
+        }
     }
 
     $previousDbEnvironment = @{}
@@ -331,7 +387,7 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'%';
         $env:DB_PASSWORD = $DatabasePassword
         $env:DB_NAME = $testDatabase
         Write-Host 'Running 50-thread real-procedure concurrency scenarios.'
-        & $venvPython (Join-Path $repoRoot 'tests/concurrency/concurrency_test.py') --mode real --threads 50
+        & $runnerPython (Join-Path $repoRoot 'tests/concurrency/concurrency_test.py') --mode real --threads 50
         if ($LASTEXITCODE -ne 0) { throw 'The real-procedure concurrency test failed.' }
     }
     finally {
@@ -368,7 +424,7 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'%';
         }
         $adminToken = "$jwtSigningInput.$jwtSignature"
 
-        $apiEnvironmentNames = @('DB_URL', 'DB_USER', 'DB_PASSWORD', 'JWT_SECRET', 'SERVER_PORT')
+        $apiEnvironmentNames = @('DB_URL', 'DB_USER', 'DB_PASSWORD', 'JWT_SECRET', 'SERVER_PORT', 'SPRING_PROFILES_ACTIVE')
         $previousApiEnvironment = @{}
         foreach ($name in $apiEnvironmentNames) {
             $previousApiEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
@@ -378,6 +434,7 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'%';
         $env:DB_PASSWORD = $DatabasePassword
         $env:JWT_SECRET = $jwtSecret
         $env:SERVER_PORT = "$apiPort"
+        $env:SPRING_PROFILES_ACTIVE = 'default'
 
         $serverLogBase = Join-Path (Get-Location).Path ('target\codex-health-' + [guid]::NewGuid().ToString('N'))
         $serverStdout = "$serverLogBase.out.log"
@@ -408,7 +465,8 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'%';
         }
         finally {
             if ($apiProcess -and -not $apiProcess.HasExited) {
-                & taskkill.exe /PID $apiProcess.Id /T /F 2>&1 | Out-Null
+                if ($isWindowsOs) { & taskkill.exe /PID $apiProcess.Id /T /F 2>&1 | Out-Null }
+                else { Stop-Process -Id $apiProcess.Id -Force -ErrorAction SilentlyContinue }
                 [void]$apiProcess.WaitForExit(10000)
             }
             foreach ($name in $previousApiEnvironment.Keys) {

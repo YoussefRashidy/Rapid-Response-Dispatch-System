@@ -19,6 +19,8 @@ CREATE PROCEDURE assign_next_incident(
     DECLARE v_attempt      INT            DEFAULT 0;
     DECLARE v_done         INT            DEFAULT 0;
     DECLARE v_skip         INT            DEFAULT 0;
+    DECLARE v_candidate_limit INT         DEFAULT 5;
+    DECLARE v_candidate_count INT         DEFAULT 0;
 
     DECLARE cur_candidates CURSOR FOR
 SELECT operator_id
@@ -57,12 +59,13 @@ WHERE config_key = 'aging_rate_per_min' ;
 
 pick_highest_priority_incident_loop: LOOP
         SET v_attempt = v_attempt + 1;
-        IF v_attempt > 5 THEN
+        IF v_attempt > 100 THEN
             SET p_status = 'CONTENTION_RETRY_EXCEEDED';
             LEAVE proc_body;
 END IF;
 
         SET v_incident_id = NULL;
+START TRANSACTION;
 
 SELECT i.id, i.latitude, i.longitude
 INTO v_incident_id, v_lat, v_lng
@@ -72,46 +75,33 @@ WHERE i.status = 'pending'
 ORDER BY (sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0) * v_aging_rate) DESC,
          i.created_at ASC,
          i.id ASC
-    LIMIT v_skip , 1;
+    LIMIT 1
+    FOR UPDATE OF i SKIP LOCKED;
 
-IF v_incident_id IS NULL THEN
-            IF v_skip > 0 THEN
-            SET p_status = 'CONTENTION_RETRY_EXCEEDED';
-ELSE
-                SET p_status = 'NO_PENDING_INCIDENT';
-END IF ;
-            LEAVE proc_body;
-END IF;
-
-START TRANSACTION;
-
-SET v_inc_status = NULL;
-
-SELECT status
-INTO v_inc_status
-FROM incidents
-WHERE id = v_incident_id
-    FOR UPDATE SKIP LOCKED;
-
-IF v_inc_status = 'pending' THEN
+IF v_incident_id IS NOT NULL THEN
             LEAVE pick_highest_priority_incident_loop;
 END IF;
 
-IF v_inc_status IS NULL THEN
-        SET v_skip = v_skip + 1;
+ROLLBACK;
+IF NOT EXISTS (SELECT 1 FROM incidents WHERE status = 'pending') THEN
+            SET p_status = 'NO_PENDING_INCIDENT';
+            LEAVE proc_body;
 END IF;
 
-ROLLBACK;
+DO SLEEP(0.01);
 END LOOP pick_highest_priority_incident_loop;
 
     -- Problem 2 (find and lock nearest available operator) goes here
+    SET v_candidate_limit = GREATEST(COALESCE(p_max_candidates, 5), 1);
+
+    candidate_search_loop: LOOP
     DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
     CREATE TEMPORARY TABLE tmp_candidate_operators(
            operator_id BIGINT PRIMARY KEY ,
            distance_m DOUBLE NOT NULL
     ) ENGINE = MEMORY ;
 
-CALL find_candidate_operators(v_lat, v_lng, COALESCE(p_max_candidates, 5));
+CALL find_candidate_operators(v_lat, v_lng, v_candidate_limit);
 SET v_done = 0 ;
     SET v_operator_id = NULL ;
 
@@ -134,12 +124,22 @@ END IF;
         SET v_done = 0 ;
 END LOOP candidate_loop ;
 CLOSE cur_candidates ;
-DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
-    IF v_operator_id IS NULL THEN
+
+    IF v_operator_id IS NOT NULL THEN
+        LEAVE candidate_search_loop;
+    END IF;
+
+    SELECT COUNT(*) INTO v_candidate_count FROM tmp_candidate_operators;
+    IF v_candidate_count < v_candidate_limit THEN
+       DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
        ROLLBACK ;
        SET p_status = 'NO_AVAILABLE_OPERATOR';
        LEAVE proc_body;
-END IF ;
+    END IF ;
+
+    SET v_candidate_limit = v_candidate_limit * 2;
+END LOOP candidate_search_loop;
+DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
 
 UPDATE incidents
 SET operator_id = v_operator_id,

@@ -26,7 +26,8 @@ param(
     [string]$User     = "root",
     [string]$Password = "root",
     [string]$Database = "dispatch_perf",
-    [int]   $Rounds   = 3
+    [int]   $Rounds   = 3,
+    [switch]$Docker
 )
 
 $ErrorActionPreference = "Stop"
@@ -35,29 +36,61 @@ if ($Database -eq "dispatch") {
     throw "Refusing to use 'dispatch': this script drops and rebuilds the database. Use a separate name."
 }
 
-# --- Locate mysql ------------------------------------------------------------
-if (-not (Get-Command $MySql -ErrorAction SilentlyContinue)) {
-    $fallback = "C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe"
-    if (Test-Path $fallback) { $MySql = $fallback }
-    else { throw "mysql client not found. Pass its path with -MySql." }
-}
-
 $perfDir      = $PSScriptRoot
 $repoRoot     = (Resolve-Path (Join-Path $perfDir "..\..")).Path
 $migrationDir = Join-Path $repoRoot "server\src\main\resources\db\migration"
 $resultsFile  = Join-Path $perfDir "results.md"
 
-# The password goes through MYSQL_PWD so it isn't on the command line (and no warning is printed).
-$env:MYSQL_PWD = $Password
+# --- Locate mysql or Docker Compose mysql ------------------------------------
+$useDocker = [bool]$Docker
+$mysqlBin = $null
+if (-not $useDocker) {
+    $cmd = Get-Command $MySql -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { $mysqlBin = $cmd.Source }
+    elseif (Test-Path "C:\Program Files\MySQL") {
+        $mysqlBin = Get-ChildItem -Path "C:\Program Files\MySQL" -Filter "mysql.exe" -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1 -ExpandProperty FullName
+    }
+    if (-not $mysqlBin) {
+        if (Get-Command docker -ErrorAction SilentlyContinue) { $useDocker = $true }
+        else { throw "mysql client not found. Pass its path with -MySql or run with Docker." }
+    }
+}
+
+$dockerExe = $null
+if ($useDocker) {
+    $dockerExe = (Get-Command docker -ErrorAction Stop | Select-Object -First 1).Source
+    $running = & $dockerExe compose --project-directory $repoRoot ps --status running --services mysql 2>$null
+    if ($LASTEXITCODE -ne 0 -or -not ($running -contains "mysql")) {
+        throw "Docker Compose 'mysql' service is not running. Start it with 'docker compose up -d mysql' first."
+    }
+    if (-not $PSBoundParameters.ContainsKey("Password")) {
+        $cfgJson = (& $dockerExe compose --project-directory $repoRoot config --format json 2>$null) -join "`n"
+        if ($cfgJson) {
+            $cfg = $cfgJson | ConvertFrom-Json
+            if ($cfg.services.mysql.environment.MYSQL_ROOT_PASSWORD) {
+                $Password = [string]$cfg.services.mysql.environment.MYSQL_ROOT_PASSWORD
+            }
+        }
+    }
+}
 
 function Invoke-Sql {
-    param([string]$Sql, [switch]$NoDatabase, [switch]$Table)
-    $mysqlArgs = @("--host=$HostName", "--port=$Port", "--user=$User", "--default-character-set=utf8mb4")
+    param([string]$Sql, [switch]$NoDatabase, [switch]$Table, [switch]$Stdin)
+    $mysqlArgs = @("--user=$User", "--default-character-set=utf8mb4")
+    if (-not $useDocker) { $mysqlArgs = @("--host=$HostName", "--port=$Port") + $mysqlArgs }
     if (-not $NoDatabase) { $mysqlArgs += "--database=$Database" }
     if ($Table) { $mysqlArgs += "--table" } else { $mysqlArgs += @("-N", "-B") }
-    $mysqlArgs += @("-e", $Sql)
-    # stderr is not redirected: mysql's error message shows in the console as is.
-    $out = & $MySql @mysqlArgs
+    if (-not $Stdin) { $mysqlArgs += @("-e", $Sql) }
+
+    if ($useDocker) {
+        $dockerArgs = @("compose", "--project-directory", $repoRoot, "exec", "-T", "-e", "MYSQL_PWD=$Password", "mysql", "mysql") + $mysqlArgs
+        $out = if ($Stdin) { $Sql | & $dockerExe @dockerArgs } else { & $dockerExe @dockerArgs }
+    }
+    else {
+        $env:MYSQL_PWD = $Password
+        $out = if ($Stdin) { $Sql | & $mysqlBin @mysqlArgs } else { & $mysqlBin @mysqlArgs }
+    }
     if ($LASTEXITCODE -ne 0) {
         throw "mysql failed ($LASTEXITCODE) on: $($Sql.Substring(0, [Math]::Min(120, $Sql.Length)))"
     }
@@ -66,8 +99,11 @@ function Invoke-Sql {
 
 function Invoke-SqlFile {
     param([string]$Path)
-    $unixPath = $Path -replace '\\', '/'
-    Invoke-Sql "source $unixPath" | Out-Null
+    $sql = Get-Content -Raw -LiteralPath $Path
+    if ($Path -match 'V1__schema\.sql$') {
+        $sql = [regex]::Replace($sql, '(?im)^\s*(DROP\s+DATABASE|CREATE\s+DATABASE|USE\s+dispatch)[^\r\n]*\r?\n?', '')
+    }
+    Invoke-Sql $sql -Stdin | Out-Null
 }
 
 function Get-Median {
