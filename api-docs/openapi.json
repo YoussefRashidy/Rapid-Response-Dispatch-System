@@ -464,6 +464,109 @@
           }
         }
       }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "tags": [
+          "dashboard-controller"
+        ],
+        "operationId": "stats",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/incidents/active": {
+      "get": {
+        "tags": [
+          "dashboard-controller"
+        ],
+        "operationId": "activeIncidents",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IncidentResponse"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/feed": {
+      "get": {
+        "tags": [
+          "dashboard-controller"
+        ],
+        "operationId": "feed",
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -986,6 +1089,161 @@
           "completedToday": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "HourlyCount": {
+        "type": "object",
+        "properties": {
+          "hour": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "incidents": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "LiveCounts": {
+        "type": "object",
+        "properties": {
+          "activeIncidents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "waitingIncidents": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableUnits": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "busyUnits": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "onDutyUnits": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ResponseTime": {
+        "type": "object",
+        "properties": {
+          "averageSeconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "minSeconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxSeconds": {
+            "type": "number",
+            "format": "double"
+          },
+          "arrivedIncidents": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "StatsResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/LiveCounts"
+          },
+          "responseTime": {
+            "$ref": "#/components/schemas/ResponseTime"
+          },
+          "utilization": {
+            "$ref": "#/components/schemas/Utilization"
+          },
+          "incidentsPerHour": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HourlyCount"
+            }
+          }
+        }
+      },
+      "Utilization": {
+        "type": "object",
+        "properties": {
+          "now": {
+            "type": "number",
+            "format": "double"
+          },
+          "overTime": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FeedEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "REPORTED",
+              "ASSIGNED",
+              "ARRIVED",
+              "RESOLVED"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "incidentId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "severity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "incidentStatus": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "operatorCallsign": {
+            "type": "string"
+          }
+        }
+      },
+      "FeedResponse": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedEvent"
+            }
+          },
+          "nextCursor": {
+            "type": "string"
           }
         }
       }

@@ -12,6 +12,22 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+function New-TestToken([string]$Secret, [string]$Role) {
+    $jwtHeader = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"alg":"HS256","typ":"JWT"}')).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $jwtPayloadJson = @{ sub = '1'; role = $Role; iat = $now; exp = $now + 3600 } | ConvertTo-Json -Compress
+    $jwtPayload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($jwtPayloadJson)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    $jwtSigningInput = "$jwtHeader.$jwtPayload"
+    $hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($Secret))
+    try {
+        $jwtSignature = [Convert]::ToBase64String($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($jwtSigningInput))).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    }
+    finally {
+        $hmac.Dispose()
+    }
+    return "$jwtSigningInput.$jwtSignature"
+}
+
 # Windows PowerShell turns redirected stderr into an error under 'Stop', so a missing module
 # would end the script instead of being installed.
 function Test-MySqlConnector([string]$Python) {
@@ -353,7 +369,8 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         'V8__integrity_constraints_and_triggers.sql',
         'V9__operator_lifecycle_schema_edit.sql',
         'V10__operator_lifecycle_procedures.sql',
-        'V11__register_operator.sql'
+        'V11__register_operator.sql',
+        'V12__admin_dashboard.sql'
     )
     foreach ($migration in $testMigrations) {
         Invoke-TestSqlFile "server/src/main/resources/db/migration/$migration"
@@ -420,21 +437,10 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         $apiPortProbe.Stop()
 
         $jwtSecret = 'dispatch-local-health-check-secret-2026'
-        $jwtHeader = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"alg":"HS256","typ":"JWT"}')).TrimEnd('=').Replace('+', '-').Replace('/', '_')
-        $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-        $jwtPayloadJson = @{ sub = '1'; role = 'admin'; iat = $now; exp = $now + 3600 } | ConvertTo-Json -Compress
-        $jwtPayload = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($jwtPayloadJson)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
-        $jwtSigningInput = "$jwtHeader.$jwtPayload"
-        $hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($jwtSecret))
-        try {
-            $jwtSignature = [Convert]::ToBase64String($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($jwtSigningInput))).TrimEnd('=').Replace('+', '-').Replace('/', '_')
-        }
-        finally {
-            $hmac.Dispose()
-        }
-        $adminToken = "$jwtSigningInput.$jwtSignature"
+        $adminToken = New-TestToken $jwtSecret 'admin'
+        $citizenToken = New-TestToken $jwtSecret 'citizen'
 
-        $apiEnvironmentNames = @('DB_URL', 'DB_USER', 'DB_PASSWORD', 'JWT_SECRET', 'SERVER_PORT', 'SPRING_PROFILES_ACTIVE')
+        $apiEnvironmentNames = @('DB_URL', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'JWT_SECRET', 'SERVER_PORT', 'SPRING_PROFILES_ACTIVE', 'API_URL', 'ADMIN_TOKEN', 'OTHER_TOKEN')
         $previousApiEnvironment = @{}
         foreach ($name in $apiEnvironmentNames) {
             $previousApiEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
@@ -472,6 +478,16 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
                 throw "GET /api/admin/integrity-check did not return a healthy response. Server output: $serverLog"
             }
             Write-Host 'PASS: GET /api/admin/integrity-check returned HTTP 200 with healthy=true.'
+
+            Write-Host 'Running admin dashboard checks against the live API.'
+            $env:API_URL = "http://127.0.0.1:$apiPort"
+            $env:ADMIN_TOKEN = $adminToken
+            $env:OTHER_TOKEN = $citizenToken
+            $env:DB_HOST = $MySqlHost
+            $env:DB_PORT = "$MySqlPort"
+            $env:DB_NAME = $testDatabase
+            & $runnerPython (Join-Path $repoRoot 'tests/admin_dashboard/dashboard_test.py')
+            if ($LASTEXITCODE -ne 0) { throw 'The admin dashboard checks failed.' }
         }
         finally {
             if ($apiProcess -and -not $apiProcess.HasExited) {

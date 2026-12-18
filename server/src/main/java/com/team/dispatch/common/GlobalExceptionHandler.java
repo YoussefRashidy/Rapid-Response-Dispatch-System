@@ -6,6 +6,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -30,6 +31,13 @@ public class GlobalExceptionHandler {
                 .forEach(f -> fields.putIfAbsent(f.getField(), f.getDefaultMessage()));
         return ResponseEntity.badRequest()
                 .body(new ErrorResponse("Bad Request", "Validation failed", fields));
+    }
+
+    // A path or query value of the wrong type, for example /api/incidents/abc
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return ResponseEntity.badRequest()
+                .body(new ErrorResponse("Bad Request", "Invalid value for '" + e.getName() + "'", Map.of()));
     }
 
     // Malformed JSON, or a value that does not fit its type (for example an unknown role)

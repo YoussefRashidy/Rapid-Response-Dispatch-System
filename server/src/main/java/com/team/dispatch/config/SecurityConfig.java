@@ -1,5 +1,6 @@
 package com.team.dispatch.config;
 
+import jakarta.servlet.DispatcherType;
 import com.team.dispatch.auth.JwtAuthFilter;
 import com.team.dispatch.auth.JwtService;
 import com.team.dispatch.auth.Role;
@@ -39,6 +40,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())                       // stateless API, tokens instead of cookies
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // the request was already checked; without this, every 404 or 500 would turn into a 401
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         // open: signup, login, API docs
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()

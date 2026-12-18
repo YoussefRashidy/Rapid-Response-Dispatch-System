@@ -24,6 +24,11 @@ public final class DbTime {
         return toInstant(cs.getObject(index, LocalDateTime.class));
     }
 
+    /** The value to bind when comparing a column with an Instant. */
+    public static LocalDateTime param(Instant instant) {
+        return LocalDateTime.ofInstant(instant, ZoneOffset.UTC);
+    }
+
     private static Instant toInstant(LocalDateTime utc) {
         return utc == null ? null : utc.toInstant(ZoneOffset.UTC);
     }

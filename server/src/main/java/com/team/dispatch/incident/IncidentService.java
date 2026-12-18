@@ -75,6 +75,11 @@ public class IncidentService {
         return incidentDao.findActiveByOperator(operatorId).map(IncidentResponse::from);
     }
 
+    // What the admin map shows: pending, assigned and arrived
+    public List<IncidentResponse> getActive() {
+        return incidentDao.findActive().stream().map(IncidentResponse::from).toList();
+    }
+
     // The logged-in user's own reports, newest first
     public List<IncidentResponse> getMine(long userId) {
         List<IncidentResponse> result = new ArrayList<>();

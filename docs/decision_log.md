@@ -20,10 +20,10 @@
 
 ## Decision Index by Domain
 
-* **1. Schema, State & Data Integrity:** Entries 1, 3, 10, 11, 15, 19, 25
+* **1. Schema, State & Data Integrity:** Entries 1, 3, 10, 11, 15, 19, 25, 27
 * **2. Concurrency, Dispatch & Background Processing:** Entries 2, 4, 5, 6, 16
-* **3. Spatial Search, Priority & Indexing:** Entries 7, 8, 9, 12, 21, 22, 24
-* **4. API Boundaries, Procedures & Verification:** Entries 13, 14, 17, 18, 20, 23, 26
+* **3. Spatial Search, Priority & Indexing:** Entries 7, 8, 9, 12, 21, 22, 24, 29
+* **4. API Boundaries, Procedures & Verification:** Entries 13, 14, 17, 18, 20, 23, 26, 28
 
 ---
 
@@ -395,3 +395,52 @@
     3. **Join the position only for active incidents:** One request, and the rule is in the SQL join; three more joins by primary key.
 * **Choice & Reason:** **Option 3.** It reuses the access rule of Entry 14, and no client can forget to hide the position.
 * **AI Input:** Proposed the rule and the join condition; we kept it.
+
+---
+
+### Entry 27 — Build the event feed from incident timestamps
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** The admin feed is a query over the four lifecycle timestamps on `incidents`, read in pages with a cursor of time, incident id and event type.
+* **Context:** The dashboard shows what happened and when, including events from before the admin opened it.
+* **Options Considered:**
+    1. **A separate event log table:** Simple query and room for other event types; every transition writes twice, and the log can disagree with `incidents` (Entry 3).
+    2. **`UNION ALL` over the existing timestamps:** No extra writes and it cannot drift; a longer query, limited to these four events.
+* **Choice & Reason:** **Option 2.** The data already exists. The cursor replaces `OFFSET`, which would repeat events when new ones arrive between pages, and the id and type keep events with the same millisecond from being skipped.
+* **AI Input:** Proposed deriving the feed and the three-part cursor; we kept both. A test pages through events with equal times, one at a time.
+
+---
+
+### Entry 28 — Two utilization values and a chosen time window
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** Report utilization "now" (busy ÷ on-duty units) and "over time" (mission time ÷ on-duty time). Statistics cover the last 24 hours unless `from` and `to` are given.
+* **Context:** The design shows busy units out of on-duty units, while Entry 11 defines utilization by time. Load tests last minutes and must be measured without older data.
+* **Options Considered:**
+    1. **Only "now":** Simple; says nothing about a finished test.
+    2. **Only "over time":** Good for reports; slow to react on a live dashboard.
+    3. **Both, with an optional window:** Answers both questions; more queries, and missions and shifts must be cut at the window edges.
+* **Choice & Reason:** **Option 3.** An open mission or shift counts until the end of the window. With nobody on duty the value is empty, not zero.
+* **AI Input:** Explained the two definitions; we asked for both. The results were checked against values worked out by hand.
+
+---
+
+### Entry 29 — Index the four lifecycle timestamps
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** Add an index on each of `created_at`, `assigned_at`, `arrived_at` and `resolved_at`.
+* **Context:** Without them the feed scans `incidents` four times for every page, and the cost grows with the history.
+* **Options Considered:**
+    1. **No new indexes:** No extra write cost; slower as incidents accumulate.
+    2. **Four single-column indexes:** Each event type reads one page in order, because InnoDB indexes end with the primary key; four more indexes to maintain.
+* **Choice & Reason:** **Option 2**, measured with `volume_generator.sql` (51,070 incidents, medians):
+
+| Operation | Before | After |
+|---|---|---|
+| First feed page | 43.3 ms | 0.9 ms |
+| Feed page from 15 days ago | 43.0 ms | 1.2 ms |
+| Response time, last 24 hours | 12.2 ms | 10.6 ms |
+| Insert 5,000 incidents | 76 ms | 96 ms |
+| Assign, arrive and resolve 1,000 incidents | 72 ms | 76 ms |
+
+* **AI Input:** Ran the measurements. The statistics barely gain, so the feed is the reason for the indexes.
