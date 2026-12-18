@@ -68,7 +68,19 @@ The apps receive changes over a WebSocket at `ws://localhost:8080/ws`. The messa
 
 Optional: for routes that follow streets, run `./routing/prepare_map.ps1` once. Without it routes are straight lines. See [routing.md](docs/routing.md).
 
-### Step 4: Run integrity proofs and concurrency tests
+### Step 4: Run the admin web app
+Needs Node.js 22 or newer. From the project root:
+```bash
+npm install
+npm run admin
+```
+Open `http://localhost:5173` and sign in with `admin@dispatch.local`. Citizen and operator accounts are refused here.
+
+If the server is not at `http://localhost:8080`, copy `admin-web/.env.example` to `admin-web/.env.local` and change the address. The map needs an internet connection; without it, incidents and units are shown on an empty background.
+
+The demo units do not send positions, and the dispatcher only uses units with a position from the last 15 seconds. New incidents therefore stay waiting until a unit is on duty and sending its location.
+
+### Step 5: Run integrity proofs and concurrency tests
 
 Run the SQL proofs:
 ```bash
@@ -79,7 +91,7 @@ mysql --force -u dispatch -pdispatch dispatch < database/proofs/constraint_rejec
 
 See [tests/concurrency/README.md](tests/concurrency/README.md) to run the 50-thread concurrency burst tests (`concurrency_test.py`).
 
-To automatically create an isolated test database, apply its migrations, run the SQL proofs, concurrency scenarios, Maven tests, and live checks of the integrity, dashboard, route and WebSocket endpoints (with 500 connected operators), use either command from the project root:
+To automatically create an isolated test database, apply its migrations, run the SQL proofs, concurrency scenarios, Maven tests, web tests, and live checks of the integrity, dashboard, route and WebSocket endpoints (with 500 connected operators), use either command from the project root:
 
 ```powershell
 ./tests/run_checks.ps1
@@ -109,3 +121,4 @@ Both files (`.env` and `application-local.properties`) are git-ignored, so your 
 | Docker fails with *"failed to read .env"* | The `.env` file must contain only `DB_PORT=3307`, with no quotes or extra text |
 | Server connects but you see the wrong data | It is connected to your installed MySQL (3306), not Docker (3307). Check the port in `application-local.properties` and that the `local` profile is active |
 | Your local settings are ignored | The `local` profile isn't active in IntelliJ |
+| `Port 5173 is already in use` | Close the other copy of the web app. The server only accepts browsers from port 5173 |

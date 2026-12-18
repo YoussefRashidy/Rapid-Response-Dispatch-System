@@ -487,3 +487,30 @@ The write cost is smaller than the variation between rounds. The statistics gain
     3. **Our own OSRM, called by our server:** One access rule and one backup for both apps; preparing the map once needs about 7 GB of memory.
 * **Choice & Reason:** **Option 3.** OSRM is optional, so teammates who do not work on maps can skip it. The server waits at most 1 second for an answer and pauses for 10 seconds after a failure. We use our own speed because OSRM's travel times follow normal street speeds, not the simulation's.
 * **AI Input:** Proposed the backup and the pause, and wrote the code and the tests.
+
+---
+
+### Entry 33 — The dashboard connects first and loads second
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** The page opens the WebSocket, then loads the incidents, units, statistics and feed over REST. Messages that arrive during the load wait, and are applied on top of it. Every reconnect does the same again.
+* **Context:** The server does not repeat missed messages, so a change between the load and the first message could be lost, and a change in both could show twice.
+* **Options Considered:**
+    1. **Load first, then connect:** Simple; changes in between are lost.
+    2. **Number the messages and replay them:** No full reload; the server must store messages for every client.
+    3. **Connect first, then load:** A change is in the load, in a message, or in both, so the page must ignore repeats.
+* **Choice & Reason:** **Option 3.** Repeats are easy to ignore: an incident's status only moves forward, an older position is skipped, and live feed events have the same ids as the events from the API. After a server restart with changes in between, the page matched the API's latest 50 events and its counts.
+* **AI Input:** Proposed the order and wrote the code, the unit tests and the restart test.
+
+---
+
+### Entry 34 — Incidents and units are map layers, not HTML markers
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** MapLibre draws incidents, units and mission lines as layers. Live changes are collected and drawn every 150 ms.
+* **Context:** The load test puts up to 1,000 units and thousands of incidents on the map, with about 200 positions per second.
+* **Options Considered:**
+    1. **One HTML element per pin:** Easy to style; the browser has to move thousands of elements.
+    2. **Map layers:** Drawn by the graphics card; pins are limited to circles, icons and text.
+* **Choice & Reason:** **Option 2.** With 998 units and 2,000 extra incidents, while 198 positions per second arrived, the page stayed at 60 frames per second on one developer laptop. This was not a formal load test.
+* **AI Input:** Suggested layers and measured the frame rate.

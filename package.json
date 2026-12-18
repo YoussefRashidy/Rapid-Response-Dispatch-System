@@ -1,0 +1,13 @@
+{
+  "name": "rapid-response-dispatch",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "admin-web"
+  ],
+  "scripts": {
+    "admin": "npm run dev -w admin-web",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  }
+}

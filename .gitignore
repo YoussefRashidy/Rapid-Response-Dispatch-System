@@ -59,3 +59,7 @@ docker-volumes/
 docker-compose.override.yml
 
 
+
+# ---------- Node (admin-web/, shared/) ----------
+node_modules/
+dist/

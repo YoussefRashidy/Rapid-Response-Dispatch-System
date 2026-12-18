@@ -15,7 +15,7 @@ This file splits our Phase 2 work into branches and lists the decisions behind e
 | 2 | `feat/p2-admin-api` | Active incidents, statistics and event feed | 1 | Done |
 | 3 | `feat/p2-realtime` | WebSocket server and live messages | 1 | Done |
 | 4 | `feat/p2-routing` | OSRM, route and ETA endpoint | 1 | Done |
-| 5 | `feat/p2-admin-web` | Admin login and live dashboard | 1, 2, 3 | Not started |
+| 5 | `feat/p2-admin-web` | Admin login and live dashboard | 1, 2, 3 | Done |
 | 6 | `feat/p2-mobile-citizen` | App setup, login and sign-up, citizen screens | 1, 3, 4, 5 | Not started |
 | 7 | `feat/p2-mobile-operator` | Duty, background location and mission screens | 6 | Not started |
 
@@ -183,12 +183,12 @@ Decisions: A5, A6
 Decisions: G1, G3–G5, A1–A4
 Design: `admin_login`, `admin_dispatch_dashboard`
 
-- [ ] Set up the workspaces, the `shared/` code and the recoloured map style
-- [ ] Build the login page, and reject accounts that are not admin
-- [ ] Build the map: severity pins that pulse while unassigned, units by status, dashed lines and the legend
-- [ ] Build the statistics panel: counts, response times, both utilization values and incidents per hour
-- [ ] Build the live feed
-- [ ] Make the "Live" badge show the real connection state, and reload after a reconnect
+- [x] Set up the workspaces, the `shared/` code and the recoloured map style
+- [x] Build the login page, and reject accounts that are not admin
+- [x] Build the map: severity pins that pulse while unassigned, units by status, dashed lines and the legend
+- [x] Build the statistics panel: counts, response times, both utilization values and incidents per hour
+- [x] Build the live feed
+- [x] Make the "Live" badge show the real connection state, and reload after a reconnect
 
 **Done when**
 - Reporting, assigning, arriving and resolving all appear without refreshing.
