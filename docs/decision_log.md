@@ -542,3 +542,29 @@ The write cost is smaller than the variation between rounds. The statistics gain
     3. **Connect only while open:** Simple; the citizen sees changes after opening the app.
 * **Choice & Reason:** **Option 3.** Only operators must be reached in the background, and their app will use a location service for that.
 * **AI Input:** Compared the options and wrote the code.
+
+---
+
+### Entry 37 — A foreground service keeps operators reachable
+> **Owner:** *[assign]* | **Date:** 19 December 2026
+
+* **Decision:** On duty, the operator app runs an Android foreground service with a visible "On duty" notification. Each new GPS position sends the location, keeps the connection alive and, every 30 seconds, checks for a missed mission.
+* **Context:** The dispatcher ignores positions older than 15 seconds. Android stops the timers of an app in the background, so repeating work needs something else to start it.
+* **Options Considered:**
+    1. **Background location task:** Can restart a closed app; needs the "always allow" permission, and Android may delay the work.
+    2. **Foreground service with a running app:** Needs only the normal location permission; GPS uses battery, and a force-stopped app must be opened again.
+* **Choice & Reason:** **Option 2.** In the emulator the position stayed under 3 seconds old while standing still, with the screen off, in forced deep sleep and after swiping the app away. Real phones are still to be tested.
+* **AI Input:** Compared the options, wrote the code and ran the emulator tests, which showed that the library's default setting does not turn GPS on.
+
+---
+
+### Entry 38 — The phone makes the mission notification itself
+> **Owner:** *[assign]* | **Date:** 19 December 2026
+
+* **Decision:** The WebSocket message `mission.assigned` makes the app show a local notification when it is in the background. No push service is used.
+* **Context:** The foreground service already keeps the connection open (Entry 37), and we decided against Firebase.
+* **Options Considered:**
+    1. **Firebase push messages:** Can reach a closed app; needs a Google project and internet access.
+    2. **Local notification:** Works on a local network; only reaches operators whose app is running.
+* **Choice & Reason:** **Option 2.** An operator whose app is not running sends no location, so the dispatcher does not choose them anyway. The `expo-notifications` library contains Google's messaging library, but we do not configure or use it.
+* **AI Input:** Pointed out the included library and wrote the code.

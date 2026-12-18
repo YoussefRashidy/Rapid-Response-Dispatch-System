@@ -1,50 +1,53 @@
-import { Camera, GeoJSONSource, Layer, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
-import { useEffect, useRef } from 'react';
+import { Camera, GeoJSONSource, Layer, Marker } from '@maplibre/maplibre-react-native';
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Incident, Route } from '@dispatch/shared';
-import { StreetMap } from './StreetMap';
-import { colors, Icon } from './ui';
+import { StreetMap, useMapCamera } from './StreetMap';
+import { colors, Icon, Text } from './ui';
 
 const roundLine = { 'line-cap': 'round', 'line-join': 'round' } as const;
 
+interface TrackingMapProps {
+  incident: Incident;
+  route: Route | null;
+  unitLabel?: string;
+  /** Space covered by cards above and below. */
+  covered?: { top: number; bottom: number };
+  /** Every new number shows the incident and the unit again. */
+  recenter?: number;
+}
+
 /** The incident, and the unit on its way to it. */
-export function TrackingMap({ incident, route }: { incident: Incident; route: Route | null }) {
-  const camera = useRef<CameraRef>(null);
-  const moved = useRef(false); // after the citizen moves the map, it stays where they put it
+export function TrackingMap({ incident, route, unitLabel, covered, recenter = 0 }: TrackingMapProps) {
   const { longitude, latitude, operator, status } = incident;
   const unit: [number, number] | null =
     operator && operator.longitude !== null && operator.latitude !== null && status !== 'resolved'
       ? [operator.longitude, operator.latitude]
       : null;
   const [unitLongitude, unitLatitude] = unit ?? [];
+  const line = status === 'assigned' ? route?.line.coordinates : undefined;
 
-  function showBoth() {
-    if (moved.current || unitLongitude === undefined || unitLatitude === undefined) return;
-    camera.current?.fitBounds(
-      [
-        Math.min(longitude, unitLongitude),
-        Math.min(latitude, unitLatitude),
-        Math.max(longitude, unitLongitude),
-        Math.max(latitude, unitLatitude),
-      ],
-      { padding: { top: 64, right: 48, bottom: 40, left: 48 }, duration: 500 },
+  const { camera, mapProps, recenter: showAgain } = useMapCamera((view) => {
+    if (unitLongitude === undefined || unitLatitude === undefined) return;
+    const places = [[longitude, latitude], [unitLongitude, unitLatitude], ...(line ?? [])];
+    const longitudes = places.map((place) => place[0]!);
+    const latitudes = places.map((place) => place[1]!);
+    view.fitBounds(
+      [Math.min(...longitudes), Math.min(...latitudes), Math.max(...longitudes), Math.max(...latitudes)],
+      { padding: { top: (covered?.top ?? 24) + 40, right: 48, bottom: (covered?.bottom ?? 0) + 40, left: 48 }, duration: 500 },
     );
-  }
-  useEffect(showBoth, [longitude, latitude, unitLongitude, unitLatitude]);
+  }, [longitude, latitude, unitLongitude, unitLatitude, line, covered?.top, covered?.bottom]);
+  useEffect(showAgain, [recenter]);
 
   return (
-    <StreetMap
-      onDidFinishLoadingMap={showBoth}
-      onRegionWillChange={(event) => {
-        if (event.nativeEvent.userInteraction) moved.current = true;
-      }}
-    >
+    <StreetMap {...mapProps}>
       <Camera ref={camera} maxZoom={17} initialViewState={{ center: [longitude, latitude], zoom: 15 }} />
       {route && status === 'assigned' && (
         <GeoJSONSource id="route" data={{ type: 'Feature', geometry: route.line, properties: {} }}>
           <Layer id="route-edge" type="line" layout={roundLine} paint={{ 'line-color': '#FFFFFF', 'line-width': 7 }} />
           <Layer
-            id="route-line"
+            key={String(route.approximate)} // a changed layer would keep its dashes
+            id={route.approximate ? 'route-estimate' : 'route-line'}
             type="line"
             layout={roundLine}
             paint={{ 'line-color': colors.blue, 'line-width': 4, ...(route.approximate && { 'line-dasharray': [1.5, 2] }) }}
@@ -60,6 +63,7 @@ export function TrackingMap({ incident, route }: { incident: Incident; route: Ro
         <Marker id="unit" lngLat={unit}>
           <View style={styles.halo} accessibilityLabel="Unit">
             <View style={[styles.marker, { backgroundColor: colors.blue }]}><Icon name="directions-car" size={16} color="#FFFFFF" /></View>
+            {unitLabel && <View style={styles.label}><Text type="small">{unitLabel}</Text></View>}
           </View>
         </Marker>
       )}
@@ -70,4 +74,5 @@ export function TrackingMap({ incident, route }: { incident: Incident; route: Ro
 const styles = StyleSheet.create({
   marker: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   halo: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(59,130,246,0.25)' },
+  label: { position: 'absolute', top: 46, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
 });

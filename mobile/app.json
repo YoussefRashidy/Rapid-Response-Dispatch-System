@@ -35,8 +35,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Your location is used to place the incident pin.",
-          "isAndroidForegroundServiceEnabled": false
+          "locationWhenInUsePermission": "Your location is used to place the incident pin, or to find the nearest unit.",
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [
@@ -62,6 +62,13 @@
               "x86_64"
             ]
           }
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#DC2626"
         }
       ],
       "@maplibre/maplibre-react-native",

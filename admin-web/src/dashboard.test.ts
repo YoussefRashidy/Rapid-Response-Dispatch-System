@@ -99,7 +99,7 @@ describe('the store', () => {
     };
     const store = new DashboardStore({
       baseUrl: 'http://test', token: 't', api: api as unknown as Api, onSessionEnded,
-      connect: (options) => ((live = options), { retry, close: vi.fn() }),
+      connect: (options) => ((live = options), { wake: vi.fn(), retry, close: vi.fn() }),
     });
     store.start();
     return { store, live: () => live, api, retry, onSessionEnded };

@@ -1,18 +1,24 @@
-import { StyleSheet, View } from 'react-native';
-import { useSession, useUser } from '../src/session';
-import { Button, Text } from '../src/ui';
+import { useEffect } from 'react';
+import { duty, useDuty } from '../src/operator';
+import { Home } from '../src/operator/Home';
+import { Mission } from '../src/operator/Mission';
+import { SESSION_ENDED, useSession, useUser } from '../src/session';
+import { useForeground } from '../src/useForeground';
 
-// Replaced by the duty and mission screens in feat/p2-mobile-operator
+/** Shows the mission while there is one, so a new assignment opens by itself. */
 export default function Operator() {
-  const { signOut } = useSession();
-  const { fullName } = useUser();
-  return (
-    <View style={styles.screen}>
-      <Text type="headline">Hello, {fullName}</Text>
-      <Text>The operator screens are not ready yet.</Text>
-      <Button label="Log out" icon="logout" onPress={() => signOut()} />
-    </View>
-  );
-}
+  const { api, serverUrl, signOut } = useSession();
+  const { token } = useUser();
+  const foreground = useForeground();
+  const { mission } = useDuty();
 
-const styles = StyleSheet.create({ screen: { flex: 1, justifyContent: 'center', padding: 24, gap: 16 } });
+  // Not stopped when the screen closes: an operator on duty must stay reachable. Logging out stops it
+  useEffect(() => {
+    duty.start({ api, serverUrl, token, onSessionEnded: () => signOut(SESSION_ENDED) });
+  }, [api, serverUrl, token, signOut]);
+  useEffect(() => {
+    if (foreground) duty.resume();
+  }, [foreground]);
+
+  return mission ? <Mission key={mission.id} mission={mission} /> : <Home />;
+}

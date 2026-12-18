@@ -17,7 +17,7 @@ This file splits our Phase 2 work into branches and lists the decisions behind e
 | 4 | `feat/p2-routing` | OSRM, route and ETA endpoint | 1 | Done |
 | 5 | `feat/p2-admin-web` | Admin login and live dashboard | 1, 2, 3 | Done |
 | 6 | `feat/p2-mobile-citizen` | App setup, login and sign-up, citizen screens | 1, 3, 4, 5 | Done |
-| 7 | `feat/p2-mobile-operator` | Duty, background location and mission screens | 6 | Not started |
+| 7 | `feat/p2-mobile-operator` | Duty, background location and mission screens | 6 | Done |
 
 Working rules:
 - Start each branch from the latest `main`, and finish and merge it before starting the next one.
@@ -217,17 +217,19 @@ Design: `rapid_response_login_sign_up`, `citizen_report_home`, `citizen_my_repor
 Decisions: A5–A8
 Design: `operator_home`, `operator_active_mission`
 
-- [ ] Build the on/off duty screen, including "off duty after this mission" for busy operators
-- [ ] Send the location every 3 seconds, also in the background and while standing still. Dispatch ignores positions older than 15 seconds
-- [ ] Open a new assignment live, with a local notification when the app is in the background
-- [ ] Build the mission screen: route, distance, ETA, then one button that changes from Mark Arrived to Mark Resolved
-- [ ] Reopen on the active mission after the app closes or reconnects
+- [x] Build the on/off duty screen, including "off duty after this mission" for busy operators
+- [x] Send the location every 3 seconds, also in the background and while standing still. Dispatch ignores positions older than 15 seconds
+- [x] Open a new assignment live, with a local notification when the app is in the background
+- [x] Build the mission screen: route, distance, ETA, then one button that changes from Mark Arrived to Mark Resolved
+- [x] Reopen on the active mission after the app closes or reconnects
 
 **Done when**
 - An operator with the screen off still gets an assignment.
 - Closing and reopening the app mid-mission returns to that mission.
 - Resolving moves straight to the next incident when one is assigned.
 - A full run works with two phones and the dashboard: report → assigned → arrived → resolved.
+
+Tested in the Android emulator with the dashboard open. Still to do: the full run on two real phones, because phone makers can limit background apps more than the emulator does.
 
 ## 5. Still to agree with the load-test owners
 

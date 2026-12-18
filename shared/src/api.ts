@@ -1,4 +1,4 @@
-import type { FeedPage, Incident, NewAccount, NewReport, Route, Session, Stats, Unit } from './types';
+import type { FeedPage, Incident, MyUnit, NewAccount, NewReport, Place, Route, Session, Stats, Unit } from './types';
 
 export class ApiError extends Error {
   /** status is 0 when the server could not be reached. */
@@ -48,14 +48,21 @@ export function createApi(baseUrl: string, token: () => string | null) {
     signUp: (account: NewAccount) => request<Session>('POST', '/api/auth/signup', account),
 
     report: (report: NewReport) =>
-      request<Incident>('POST', '/api/incidents', {
-        ...report,
-        latitude: sixDecimals(report.latitude), // the server refuses more
-        longitude: sixDecimals(report.longitude),
-      }),
+      request<Incident>('POST', '/api/incidents', { ...report, ...rounded(report) }),
     myIncidents: () => request<Incident[]>('GET', '/api/incidents/mine'),
     /** Fails with 409 when no unit is on the way. */
     route: (incidentId: number) => request<Route>('GET', `/api/incidents/${incidentId}/route`),
+
+    myUnit: () => request<MyUnit>('GET', '/api/operators/me'),
+    /** Null when the operator has no active incident. */
+    mission: () => request<Incident | null>('GET', '/api/operators/me/mission'),
+    goOnDuty: (place: Place) => request<unknown>('POST', '/api/operators/me/duty/on', rounded(place)),
+    /** A busy operator goes off duty after the current mission. */
+    goOffDuty: () => request<unknown>('POST', '/api/operators/me/duty/off'),
+    /** Fails with 409 when the operator is off duty. */
+    sendLocation: (place: Place) => request<unknown>('POST', '/api/operators/me/location', rounded(place)),
+    arrive: () => request<unknown>('POST', '/api/operators/me/arrive'),
+    resolve: () => request<unknown>('POST', '/api/operators/me/resolve'),
 
     activeIncidents: () => request<Incident[]>('GET', '/api/admin/incidents/active'),
     units: () => request<Unit[]>('GET', '/api/admin/operators'),
@@ -67,7 +74,10 @@ export function createApi(baseUrl: string, token: () => string | null) {
 
 export type Api = ReturnType<typeof createApi>;
 
-const sixDecimals = (degrees: number) => Math.round(degrees * 1e6) / 1e6;
+/** The server refuses more than six decimals. */
+function rounded({ latitude, longitude }: Place): Place {
+  return { latitude: Math.round(latitude * 1e6) / 1e6, longitude: Math.round(longitude * 1e6) / 1e6 };
+}
 
 function errorFrom(status: number, text: string): ApiError {
   try {

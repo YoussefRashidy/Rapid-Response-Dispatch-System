@@ -1,5 +1,5 @@
-import { Map, type MapProps } from '@maplibre/maplibre-react-native';
-import { useEffect, useState } from 'react';
+import { Map, type CameraRef, type MapProps } from '@maplibre/maplibre-react-native';
+import { useEffect, useRef, useState, type DependencyList } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DEFAULT_MAP_STYLE_URL, emptyMapStyle, recolorMapStyle, type MapStyle } from '@dispatch/shared';
 import { colors, Text } from './ui';
@@ -11,6 +11,33 @@ async function loadStyle(): Promise<MapStyle> {
   const response = await fetch(styleUrl);
   if (!response.ok) throw new Error(`Map style: ${response.status}`);
   return recolorMapStyle((await response.json()) as MapStyle);
+}
+
+/** Moves the map with `show` when something in `changes` changes, until the user moves it themselves. */
+export function useMapCamera(show: (camera: CameraRef) => void, changes: DependencyList) {
+  const camera = useRef<CameraRef>(null);
+  const loaded = useRef(false); // the camera cannot move before that
+  const moved = useRef(false);
+
+  function follow() {
+    if (loaded.current && !moved.current && camera.current) show(camera.current);
+  }
+  useEffect(follow, changes);
+
+  const mapProps: Pick<MapProps, 'onDidFinishLoadingMap' | 'onRegionWillChange'> = {
+    onDidFinishLoadingMap() {
+      loaded.current = true;
+      follow();
+    },
+    onRegionWillChange(event) {
+      if (event.nativeEvent.userInteraction) moved.current = true;
+    },
+  };
+  function recenter() {
+    moved.current = false;
+    follow();
+  }
+  return { camera, mapProps, recenter };
 }
 
 /** The recoloured street map. Without internet it stays empty, and pins still work. */
