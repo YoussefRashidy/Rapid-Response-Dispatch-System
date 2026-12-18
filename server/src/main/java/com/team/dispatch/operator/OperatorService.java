@@ -15,8 +15,12 @@ import com.team.dispatch.operator.OperatorDtos.MyOperatorResponse;
 import com.team.dispatch.operator.OperatorDtos.OperatorResponse;
 import com.team.dispatch.operator.OperatorDtos.PromoteOperatorRequest;
 import com.team.dispatch.operator.OperatorDtos.ResolveResponse;
+import com.team.dispatch.realtime.LiveEvents.IncidentChanged;
+import com.team.dispatch.realtime.LiveEvents.OperatorChanged;
+import com.team.dispatch.realtime.LiveEvents.OperatorMoved;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -36,16 +40,20 @@ public class OperatorService {
 
     private final OperatorDao operatorDao;
     private final AssignmentService assignmentService;
+    private final ApplicationEventPublisher events;
 
-    public OperatorService(OperatorDao operatorDao, AssignmentService assignmentService) {
+    public OperatorService(OperatorDao operatorDao, AssignmentService assignmentService,
+                           ApplicationEventPublisher events) {
         this.operatorDao = operatorDao;
         this.assignmentService = assignmentService;
+        this.events = events;
     }
 
     public OperatorResponse promoteToOperator(PromoteOperatorRequest request) {
         String status = operatorDao.promoteToOperator(request.userId(), request.callsign().trim());
         switch (String.valueOf(status)) {
             case "PROMOTED" -> {
+                events.publishEvent(new OperatorChanged(request.userId()));
                 return getOperatorProfile(request.userId());
             }
             case "USER_NOT_FOUND" ->
@@ -79,6 +87,7 @@ public class OperatorService {
         DutyOnResult result = operatorDao.goOnDuty(operatorId, request.latitude(), request.longitude());
         switch (String.valueOf(result.status())) {
             case "ON_DUTY" -> {
+                events.publishEvent(new OperatorChanged(operatorId));
                 Long assignedIncidentId = tryDispatchFor(operatorId);
                 Status currentStatus = assignedIncidentId != null ? Status.BUSY : Status.AVAILABLE;
                 return new DutyOnResponse(result.sessionId(), currentStatus, assignedIncidentId);
@@ -97,10 +106,14 @@ public class OperatorService {
     public DutyOffResponse goOffDuty(long operatorId) {
         String status = operatorDao.goOffDuty(operatorId);
         return switch (String.valueOf(status)) {
-            case "OFF_DUTY" ->
-                    new DutyOffResponse(Status.OFF_DUTY, false, "Operator is now off duty");
-            case "PENDING_OFF_DUTY" ->
-                    new DutyOffResponse(Status.BUSY, true, "Operator will go off duty after resolving the current incident");
+            case "OFF_DUTY" -> {
+                events.publishEvent(new OperatorChanged(operatorId));
+                yield new DutyOffResponse(Status.OFF_DUTY, false, "Operator is now off duty");
+            }
+            case "PENDING_OFF_DUTY" -> {
+                events.publishEvent(new OperatorChanged(operatorId));
+                yield new DutyOffResponse(Status.BUSY, true, "Operator will go off duty after resolving the current incident");
+            }
             case "OPERATOR_NOT_FOUND" ->
                     throw new ApiException(HttpStatus.NOT_FOUND, "Operator not found");
             case "ALREADY_OFF_DUTY" ->
@@ -113,8 +126,11 @@ public class OperatorService {
     public LocationResponse updateLocation(long operatorId, LocationRequest request) {
         LocationUpdateResult result = operatorDao.updateLocation(operatorId, request.latitude(), request.longitude());
         return switch (String.valueOf(result.status())) {
-            case "UPDATED" ->
-                    new LocationResponse(request.latitude(), request.longitude(), result.recordedAt());
+            case "UPDATED" -> {
+                events.publishEvent(new OperatorMoved(
+                        operatorId, request.latitude(), request.longitude(), result.recordedAt()));
+                yield new LocationResponse(request.latitude(), request.longitude(), result.recordedAt());
+            }
             case "OPERATOR_NOT_FOUND" ->
                     throw new ApiException(HttpStatus.NOT_FOUND, "Operator not found");
             case "OPERATOR_OFF_DUTY" ->
@@ -127,8 +143,10 @@ public class OperatorService {
     public ArriveResponse markArrived(long operatorId) {
         IncidentTransitionResult result = operatorDao.markArrived(operatorId);
         return switch (String.valueOf(result.status())) {
-            case "ARRIVED" ->
-                    new ArriveResponse(result.incidentId(), "arrived", result.timestamp());
+            case "ARRIVED" -> {
+                events.publishEvent(new IncidentChanged(result.incidentId()));
+                yield new ArriveResponse(result.incidentId(), "arrived", result.timestamp());
+            }
             case "OPERATOR_NOT_FOUND" ->
                     throw new ApiException(HttpStatus.NOT_FOUND, "Operator not found");
             case "NO_ACTIVE_INCIDENT" ->
@@ -143,9 +161,12 @@ public class OperatorService {
     public ResolveResponse markResolved(long operatorId) {
         IncidentTransitionResult result = operatorDao.markResolved(operatorId);
         return switch (String.valueOf(result.status())) {
-            case "RESOLVED_OFF_DUTY" ->
-                    new ResolveResponse(result.incidentId(), result.timestamp(), Status.OFF_DUTY, true, null);
+            case "RESOLVED_OFF_DUTY" -> {
+                publishResolved(result.incidentId(), operatorId);
+                yield new ResolveResponse(result.incidentId(), result.timestamp(), Status.OFF_DUTY, true, null);
+            }
             case "RESOLVED_AVAILABLE" -> {
+                publishResolved(result.incidentId(), operatorId);
                 Long nextIncidentId = tryDispatchFor(operatorId);
                 Status currentStatus = nextIncidentId != null ? Status.BUSY : Status.AVAILABLE;
                 yield new ResolveResponse(result.incidentId(), result.timestamp(), currentStatus, false, nextIncidentId);
@@ -159,6 +180,11 @@ public class OperatorService {
             default ->
                     throw new IllegalStateException("Unexpected mark_resolved status: " + result.status());
         };
+    }
+
+    private void publishResolved(long incidentId, long operatorId) {
+        events.publishEvent(new IncidentChanged(incidentId));
+        events.publishEvent(new OperatorChanged(operatorId));
     }
 
     private Long tryDispatchFor(long operatorId) {

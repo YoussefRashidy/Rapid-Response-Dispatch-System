@@ -1,6 +1,5 @@
 package com.team.dispatch.auth;
 
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -34,21 +33,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = header.substring(7).trim();
             if (!token.isEmpty()) {
                 try {
-                    Claims claims = jwtService.parse(token);
-                    String subject = claims.getSubject();
-                    String roleValue = claims.get("role", String.class);
-
-                    if (subject == null || subject.isBlank() || roleValue == null || roleValue.isBlank()) {
-                        throw new IllegalArgumentException("Missing required token claims");
-                    }
-
-                    long userId = Long.parseLong(subject);
-                    Role role = Role.fromDb(roleValue);
-
+                    JwtService.TokenUser user = jwtService.readUser(token);
                     var authentication = new UsernamePasswordAuthenticationToken(
-                            userId,
+                            user.id(),
                             null,
-                            List.of(new SimpleGrantedAuthority("ROLE_" + role.name()))
+                            List.of(new SimpleGrantedAuthority("ROLE_" + user.role().name()))
                     );
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 } catch (JwtException | IllegalArgumentException e) {

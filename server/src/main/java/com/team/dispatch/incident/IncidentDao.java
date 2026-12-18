@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -108,6 +109,21 @@ public class IncidentDao {
         return jdbc.query(SELECT_INCIDENT + "WHERE i.active_operator_id = ?", incidentRowMapper, operatorId)
                 .stream()
                 .findFirst();
+    }
+
+    public record ActiveMission(long operatorId, long incidentId, long reporterId) {
+    }
+
+    // Who is waiting for each of these operators. Idle operators are left out
+    public List<ActiveMission> findActiveMissions(Collection<Long> operatorIds) {
+        return namedJdbc.query("""
+                SELECT active_operator_id, id, reporter_id
+                FROM incidents
+                WHERE active_operator_id IN (:operatorIds)
+                """,
+                new MapSqlParameterSource("operatorIds", operatorIds),
+                (rs, rowNum) -> new ActiveMission(
+                        rs.getLong("active_operator_id"), rs.getLong("id"), rs.getLong("reporter_id")));
     }
 
     // Everything that is not resolved yet, oldest first

@@ -30,10 +30,10 @@ function New-TestToken([string]$Secret, [string]$Role) {
 
 # Windows PowerShell turns redirected stderr into an error under 'Stop', so a missing module
 # would end the script instead of being installed.
-function Test-MySqlConnector([string]$Python) {
+function Test-PythonPackages([string]$Python) {
     $previousErrorActionPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    try { & $Python -c 'import mysql.connector' 2>$null | Out-Null }
+    try { & $Python -c 'import mysql.connector, websockets' 2>$null | Out-Null }
     finally { $ErrorActionPreference = $previousErrorActionPreference }
     return $LASTEXITCODE -eq 0
 }
@@ -390,16 +390,16 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
     }
 
     $runnerPython = $pythonExe
-    if (-not (Test-MySqlConnector $runnerPython)) {
+    if (-not (Test-PythonPackages $runnerPython)) {
         $venvRel = if ($isWindowsOs) { '.venv\Scripts\python.exe' } else { '.venv/bin/python' }
         $runnerPython = Join-Path $repoRoot $venvRel
         if (-not (Test-Path -LiteralPath $runnerPython)) {
             & $pythonExe -m venv (Join-Path $repoRoot '.venv')
             if ($LASTEXITCODE -ne 0) { throw 'Could not create the local Python virtual environment.' }
         }
-        if (-not (Test-MySqlConnector $runnerPython)) {
-            & $runnerPython -m pip install mysql-connector-python
-            if ($LASTEXITCODE -ne 0) { throw 'Could not install mysql-connector-python.' }
+        if (-not (Test-PythonPackages $runnerPython)) {
+            & $runnerPython -m pip install mysql-connector-python websockets
+            if ($LASTEXITCODE -ne 0) { throw 'Could not install the Python test packages.' }
         }
     }
 
@@ -440,7 +440,7 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         $adminToken = New-TestToken $jwtSecret 'admin'
         $citizenToken = New-TestToken $jwtSecret 'citizen'
 
-        $apiEnvironmentNames = @('DB_URL', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'JWT_SECRET', 'SERVER_PORT', 'SPRING_PROFILES_ACTIVE', 'API_URL', 'ADMIN_TOKEN', 'OTHER_TOKEN')
+        $apiEnvironmentNames = @('DB_URL', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'JWT_SECRET', 'SERVER_PORT', 'SPRING_PROFILES_ACTIVE', 'API_URL', 'ADMIN_TOKEN', 'OTHER_TOKEN', 'APP_REALTIME_AUTH_TIMEOUT', 'APP_REALTIME_PING_INTERVAL')
         $previousApiEnvironment = @{}
         foreach ($name in $apiEnvironmentNames) {
             $previousApiEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
@@ -451,6 +451,9 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         $env:JWT_SECRET = $jwtSecret
         $env:SERVER_PORT = "$apiPort"
         $env:SPRING_PROFILES_ACTIVE = 'default'
+        # Short, so the checks see the time limits work
+        $env:APP_REALTIME_AUTH_TIMEOUT = '2s'
+        $env:APP_REALTIME_PING_INTERVAL = '2s'
 
         $serverLogBase = Join-Path (Get-Location).Path ('target\codex-health-' + [guid]::NewGuid().ToString('N'))
         $serverStdout = "$serverLogBase.out.log"
@@ -488,6 +491,10 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
             $env:DB_NAME = $testDatabase
             & $runnerPython (Join-Path $repoRoot 'tests/admin_dashboard/dashboard_test.py')
             if ($LASTEXITCODE -ne 0) { throw 'The admin dashboard checks failed.' }
+
+            Write-Host 'Running WebSocket checks against the live API, including 500 operators.'
+            & $runnerPython (Join-Path $repoRoot 'tests/realtime/realtime_test.py')
+            if ($LASTEXITCODE -ne 0) { throw 'The realtime checks failed.' }
         }
         finally {
             if ($apiProcess -and -not $apiProcess.HasExited) {

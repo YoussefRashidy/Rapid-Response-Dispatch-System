@@ -63,6 +63,8 @@ Open the project in IntelliJ and run `DispatchApplication`
 
 Swagger UI is at `http://localhost:8080/swagger-ui.html`. A Postman collection is in [postman_collection.json](api-docs/postman_collection.json).
 
+The apps receive changes over a WebSocket at `ws://localhost:8080/ws`. The messages are described in [realtime_messages.md](docs/realtime_messages.md).
+
 ### Step 4: Run integrity proofs and concurrency tests
 
 Run the SQL proofs:
@@ -74,7 +76,7 @@ mysql --force -u dispatch -pdispatch dispatch < database/proofs/constraint_rejec
 
 See [tests/concurrency/README.md](tests/concurrency/README.md) to run the 50-thread concurrency burst tests (`concurrency_test.py`).
 
-To automatically create an isolated test database, apply its migrations, run the SQL proofs, concurrency scenarios, Maven tests, and a live integrity-endpoint check, use either command from the project root:
+To automatically create an isolated test database, apply its migrations, run the SQL proofs, concurrency scenarios, Maven tests, and live checks of the integrity, dashboard and WebSocket endpoints (with 500 connected operators), use either command from the project root:
 
 ```powershell
 ./tests/run_checks.ps1

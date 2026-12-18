@@ -46,6 +46,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/me").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                        // the first WebSocket message carries the token, see LiveSocketHandler
+                        .requestMatchers("/ws").permitAll()
                         // role rules: adjust as the team agrees on endpoints
                         .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/operators/**").hasRole(Role.OPERATOR.name())

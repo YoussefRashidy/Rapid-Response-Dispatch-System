@@ -5,6 +5,8 @@ import com.team.dispatch.auth.AuthDtos.LoginRequest;
 import com.team.dispatch.auth.AuthDtos.SignupRequest;
 import com.team.dispatch.auth.AuthDtos.MeResponse;
 import com.team.dispatch.common.ApiException;
+import com.team.dispatch.realtime.LiveEvents.OperatorChanged;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,11 +18,14 @@ public class AuthService {
     private final UserDao userDao;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final ApplicationEventPublisher events;
 
-    public AuthService(UserDao userDao, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthService(UserDao userDao, PasswordEncoder passwordEncoder, JwtService jwtService,
+                       ApplicationEventPublisher events) {
         this.userDao = userDao;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.events = events;
     }
 
     public AuthResponse signup(SignupRequest request) {
@@ -37,6 +42,9 @@ public class AuthService {
         long id = role == Role.OPERATOR
                 ? registerOperator(fullName, email, hash, phone)
                 : registerCitizen(fullName, email, hash, phone);
+        if (role == Role.OPERATOR) {
+            events.publishEvent(new OperatorChanged(id));
+        }
 
         String token = jwtService.generateToken(id, role.dbValue());
         return new AuthResponse(token, id, role, fullName);

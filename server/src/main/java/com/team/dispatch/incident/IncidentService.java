@@ -4,6 +4,8 @@ import com.team.dispatch.assignment.AssignmentTrigger;
 import com.team.dispatch.common.ApiException;
 import com.team.dispatch.incident.IncidentDtos.IncidentResponse;
 import com.team.dispatch.incident.IncidentDtos.ReportIncidentRequest;
+import com.team.dispatch.realtime.LiveEvents.IncidentChanged;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,10 +21,13 @@ public class IncidentService {
 
     private final IncidentDao incidentDao;
     private final AssignmentTrigger assignmentTrigger;
+    private final ApplicationEventPublisher events;
 
-    public IncidentService(IncidentDao incidentDao, AssignmentTrigger assignmentTrigger) {
+    public IncidentService(IncidentDao incidentDao, AssignmentTrigger assignmentTrigger,
+                           ApplicationEventPublisher events) {
         this.incidentDao = incidentDao;
         this.assignmentTrigger = assignmentTrigger;
+        this.events = events;
     }
 
     public IncidentResponse report(long reporterId, ReportIncidentRequest request) {
@@ -38,6 +43,8 @@ public class IncidentService {
             // unknown severity, or a CHECK constraint failed
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid incident data");
         }
+
+        events.publishEvent(new IncidentChanged(incidentId));
 
         // AssignmentTrigger's scheduled sweep picks up saved incidents about every two seconds.
         try{
