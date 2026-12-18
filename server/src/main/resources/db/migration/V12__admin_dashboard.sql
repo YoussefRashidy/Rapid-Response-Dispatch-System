@@ -37,7 +37,8 @@ FROM incidents
 WHERE assigned_at IS NOT NULL;
 
 -- 4. The feed reads the newest rows of each lifecycle time. With these it reads only one page per
---    event type instead of the whole table: 43 ms -> 1 ms at 51,000 incidents.
+--    event type instead of the whole table: 33 ms -> 0.7 ms at 51,000 incidents
+--    (database/perf/feed_results.md).
 ALTER TABLE incidents
     ADD INDEX idx_incidents_created_at (created_at),
     ADD INDEX idx_incidents_assigned_at (assigned_at),

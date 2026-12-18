@@ -433,14 +433,15 @@
 * **Options Considered:**
     1. **No new indexes:** No extra write cost; slower as incidents accumulate.
     2. **Four single-column indexes:** Each event type reads one page in order, because InnoDB indexes end with the primary key; four more indexes to maintain.
-* **Choice & Reason:** **Option 2**, measured with `volume_generator.sql` (51,070 incidents, medians):
+* **Choice & Reason:** **Option 2.** Median of 5 rounds on 51,134 incidents, from `database/perf/feed_results.md`:
 
-| Operation | Before | After |
+| Operation | Without | With |
 |---|---|---|
-| First feed page | 43.3 ms | 0.9 ms |
-| Feed page from 15 days ago | 43.0 ms | 1.2 ms |
-| Response time, last 24 hours | 12.2 ms | 10.6 ms |
-| Insert 5,000 incidents | 76 ms | 96 ms |
-| Assign, arrive and resolve 1,000 incidents | 72 ms | 76 ms |
+| Newest feed page | 32.9 ms | 0.7 ms |
+| Older feed page | 32.3 ms | 1.0 ms |
+| Response time, last 24 hours | 8.2 ms | 6.0 ms |
+| One incident from report to resolve (write cost) | 0.616 ms | 0.617 ms |
 
-* **AI Input:** Ran the measurements. The statistics barely gain, so the feed is the reason for the indexes.
+The write cost is smaller than the variation between rounds. The statistics gain little, so the feed is the reason for the indexes. Anyone can repeat the test with `run_timing.ps1 -Group feed`.
+
+* **AI Input:** Wrote and ran the timing. Its first write test reused one operator and gave misleading times, so it was corrected to use a different operator for each incident.
