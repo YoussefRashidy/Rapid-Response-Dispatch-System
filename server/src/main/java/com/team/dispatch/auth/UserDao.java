@@ -4,8 +4,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
+import java.sql.CallableStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
 
@@ -58,5 +60,28 @@ public class UserDao {
         String idSql = "SELECT id FROM users WHERE email = ?";
         Long id = jdbc.queryForObject(idSql, Long.class, email);
         return id;
+    }
+
+    public record OperatorRegistration(Long userId, String status) {
+    }
+
+    // Creates the user and the operator profile together
+    public OperatorRegistration registerOperator(String fullName, String email, String passwordHash, String phone) {
+        return jdbc.execute(
+                con -> {
+                    CallableStatement cs = con.prepareCall("{CALL register_operator(?, ?, ?, ?, ?, ?)}");
+                    cs.setString(1, fullName);
+                    cs.setString(2, email);
+                    cs.setString(3, passwordHash);
+                    cs.setString(4, phone);
+                    cs.registerOutParameter(5, Types.BIGINT);
+                    cs.registerOutParameter(6, Types.VARCHAR);
+                    return cs;
+                },
+                (CallableStatement cs) -> {
+                    cs.execute();
+                    return new OperatorRegistration(cs.getObject(5, Long.class), cs.getString(6));
+                }
+        );
     }
 }

@@ -1,7 +1,7 @@
 package com.team.dispatch.assignment;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class AssignmentDtos {
     private AssignmentDtos() {
@@ -15,7 +15,7 @@ public class AssignmentDtos {
             BigDecimal latitude,
             BigDecimal longitude,
             String description,
-            LocalDateTime createdAt,
+            Instant createdAt,
             double waitSeconds,
             BigDecimal effectivePriority
     ) {

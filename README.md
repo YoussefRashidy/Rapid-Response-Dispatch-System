@@ -50,6 +50,11 @@ Flyway is disabled in `application.properties`, so run the SQL files in `server/
 6. `V6__make_current_locations_lat_lng_nullable.sql`
 7. `V7__drop_operators_last_seen_at.sql`
 8. `V8__integrity_constraints_and_triggers.sql`
+9. `V9__operator_lifecycle_schema_edit.sql`
+10. `V10__operator_lifecycle_procedures.sql`
+11. `V11__register_operator.sql`
+
+`V1` drops and recreates the `dispatch` database, so running the list again also resets your data. Do that after pulling a change to any of these files.
 
 ### Step 3: Run the server
 Open the project in IntelliJ and run `DispatchApplication`

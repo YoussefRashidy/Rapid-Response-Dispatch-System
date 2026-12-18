@@ -1,5 +1,6 @@
 package com.team.dispatch.operator;
 
+import com.team.dispatch.common.DbTime;
 import com.team.dispatch.operator.OperatorDtos.OperatorResponse;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -8,9 +9,10 @@ import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.sql.CallableStatement;
-import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,7 +36,7 @@ public class OperatorDao {
             rs.getBoolean("pending_off_duty"),
             rs.getBigDecimal("latitude"),
             rs.getBigDecimal("longitude"),
-            rs.getObject("recorded_at", LocalDateTime.class)
+            DbTime.read(rs, "recorded_at")
     );
 
     public OperatorDao(JdbcClient jdbcClient, JdbcTemplate jdbcTemplate) {
@@ -45,10 +47,10 @@ public class OperatorDao {
     public record DutyOnResult(Long sessionId, String status) {
     }
 
-    public record LocationUpdateResult(LocalDateTime recordedAt, String status) {
+    public record LocationUpdateResult(Instant recordedAt, String status) {
     }
 
-    public record IncidentTransitionResult(Long incidentId, LocalDateTime timestamp, String status) {
+    public record IncidentTransitionResult(Long incidentId, Instant timestamp, String status) {
     }
 
     public Optional<Operator> findById(long userId) {
@@ -95,6 +97,20 @@ public class OperatorDao {
                         """)
                 .query(profileRowMapper)
                 .list();
+    }
+
+    public int countResolvedSince(long operatorId, Instant since) {
+        return jdbcClient.sql("""
+                        SELECT COUNT(*)
+                        FROM incidents
+                        WHERE operator_id = :id
+                          AND status = 'resolved'
+                          AND resolved_at >= :since
+                        """)
+                .param("id", operatorId)
+                .param("since", LocalDateTime.ofInstant(since, ZoneOffset.UTC))
+                .query(Integer.class)
+                .single();
     }
 
     public String promoteToOperator(long userId, String callsign) {
@@ -159,8 +175,7 @@ public class OperatorDao {
                 },
                 (CallableStatement cs) -> {
                     cs.execute();
-                    Timestamp ts = cs.getTimestamp(4);
-                    return new LocationUpdateResult(ts != null ? ts.toLocalDateTime() : null, cs.getString(5));
+                    return new LocationUpdateResult(DbTime.read(cs, 4), cs.getString(5));
                 }
         );
     }
@@ -177,10 +192,9 @@ public class OperatorDao {
                 },
                 (CallableStatement cs) -> {
                     cs.execute();
-                    Timestamp ts = cs.getTimestamp(3);
                     return new IncidentTransitionResult(
                             cs.getObject(2, Long.class),
-                            ts != null ? ts.toLocalDateTime() : null,
+                            DbTime.read(cs, 3),
                             cs.getString(4)
                     );
                 }
@@ -199,10 +213,9 @@ public class OperatorDao {
                 },
                 (CallableStatement cs) -> {
                     cs.execute();
-                    Timestamp ts = cs.getTimestamp(3);
                     return new IncidentTransitionResult(
                             cs.getObject(2, Long.class),
-                            ts != null ? ts.toLocalDateTime() : null,
+                            DbTime.read(cs, 3),
                             cs.getString(4)
                     );
                 }

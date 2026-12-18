@@ -11,6 +11,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Windows PowerShell turns redirected stderr into an error under 'Stop', so a missing module
+# would end the script instead of being installed.
+function Test-MySqlConnector([string]$Python) {
+    $previousErrorActionPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Python -c 'import mysql.connector' 2>$null | Out-Null }
+    finally { $ErrorActionPreference = $previousErrorActionPreference }
+    return $LASTEXITCODE -eq 0
+}
+
 if (-not $Native) { $Docker = $true }
 $isWindowsOs = ($env:OS -eq 'Windows_NT') -or ($PSVersionTable.PSEdition -eq 'Desktop') -or ($IsWindows -eq $true)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -341,7 +352,8 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         'V7__drop_operators_last_seen_at.sql',
         'V8__integrity_constraints_and_triggers.sql',
         'V9__operator_lifecycle_schema_edit.sql',
-        'V10__operator_lifecycle_procedures.sql'
+        'V10__operator_lifecycle_procedures.sql',
+        'V11__register_operator.sql'
     )
     foreach ($migration in $testMigrations) {
         Invoke-TestSqlFile "server/src/main/resources/db/migration/$migration"
@@ -361,16 +373,14 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
     }
 
     $runnerPython = $pythonExe
-    & $runnerPython -c 'import mysql.connector' 2>$null
-    if ($LASTEXITCODE -ne 0) {
+    if (-not (Test-MySqlConnector $runnerPython)) {
         $venvRel = if ($isWindowsOs) { '.venv\Scripts\python.exe' } else { '.venv/bin/python' }
         $runnerPython = Join-Path $repoRoot $venvRel
         if (-not (Test-Path -LiteralPath $runnerPython)) {
             & $pythonExe -m venv (Join-Path $repoRoot '.venv')
             if ($LASTEXITCODE -ne 0) { throw 'Could not create the local Python virtual environment.' }
         }
-        & $runnerPython -c 'import mysql.connector' 2>$null
-        if ($LASTEXITCODE -ne 0) {
+        if (-not (Test-MySqlConnector $runnerPython)) {
             & $runnerPython -m pip install mysql-connector-python
             if ($LASTEXITCODE -ne 0) { throw 'Could not install mysql-connector-python.' }
         }

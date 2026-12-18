@@ -1,5 +1,6 @@
 package com.team.dispatch.assignment;
 
+import com.team.dispatch.common.DbTime;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
@@ -26,7 +27,7 @@ public class AssignmentDao {
             rs.getBigDecimal("latitude"),
             rs.getBigDecimal("longitude"),
             rs.getString("description"),
-            rs.getTimestamp("created_at").toLocalDateTime(),
+            DbTime.read(rs, "created_at"),
             rs.getDouble("wait_seconds"),
             rs.getBigDecimal("effective_priority")
     );

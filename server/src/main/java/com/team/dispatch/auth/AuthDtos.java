@@ -10,7 +10,8 @@ public final class AuthDtos {
             @NotBlank @Size(max = 120) String fullName,
             @NotBlank @Email @Size(max = 255) String email,
             @NotBlank @Size(min = 8, max = 72) String password,
-            @Size(max = 30) String phone) {
+            @Size(max = 30) String phone,
+            Role role) {     // optional: citizen when missing, never admin
     }
 
     public record LoginRequest(
@@ -27,6 +28,7 @@ public final class AuthDtos {
 
     public record MeResponse(
             long id,
+            String fullName,
             String email,
             String role) {
     }
