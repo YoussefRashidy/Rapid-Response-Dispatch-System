@@ -1,6 +1,8 @@
 package com.team.dispatch.assignment;
 
 import com.team.dispatch.admin.SystemConfigDao;
+import com.team.dispatch.realtime.LiveEvents.IncidentAssigned;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -14,17 +16,26 @@ public class AssignmentService {
 
     private final AssignmentDao assignmentDao;
     private final SystemConfigDao systemConfigDao;
+    private final ApplicationEventPublisher events;
 
-    public AssignmentService(AssignmentDao assignmentDao, SystemConfigDao systemConfigDao) {
+    public AssignmentService(AssignmentDao assignmentDao, SystemConfigDao systemConfigDao,
+                             ApplicationEventPublisher events) {
         this.assignmentDao = assignmentDao;
         this.systemConfigDao = systemConfigDao;
+        this.events = events;
     }
 
     public List<QueueItemResponse> getPendingQueue() {
         return assignmentDao.findPendingQueue();
     }
 
+    /** Every assignment goes through here: a new report, the sweep, going on duty and resolving. */
     public AssignmentResult triggerAssignment() {
-        return assignmentDao.assignNextItem(systemConfigDao.getInt(CANDIDATE_LIMIT_KEY, DEFAULT_MAX_CANDIDATES));
+        AssignmentResult result = assignmentDao.assignNextItem(
+                systemConfigDao.getInt(CANDIDATE_LIMIT_KEY, DEFAULT_MAX_CANDIDATES));
+        if (AssignmentStatus.ASSIGNED.equals(result.status())) {
+            events.publishEvent(new IncidentAssigned(result.incidentId(), result.operatorId()));
+        }
+        return result;
     }
 }

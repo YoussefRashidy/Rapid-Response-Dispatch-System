@@ -445,3 +445,31 @@
 The write cost is smaller than the variation between rounds. The statistics gain little, so the feed is the reason for the indexes. Anyone can repeat the test with `run_timing.ps1 -Group feed`.
 
 * **AI Input:** Wrote and ran the timing. Its first write test reused one operator and gave misleading times, so it was corrected to use a different operator for each incident.
+
+---
+
+### Entry 30 — Send live messages from one ordered thread
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** Services publish an event after the database change. One background thread reads the current row and sends it to the reporter, the operator and the admins.
+* **Context:** A push must not slow down or break an assignment, and a client must never end on an older state than the database.
+* **Options Considered:**
+    1. **Send inside the request:** Simple; the request waits for the sends, and two requests can deliver their messages in the wrong order.
+    2. **Several background threads:** Faster; has the same ordering problem.
+    3. **One background thread that reads the row when it sends:** A later message is never older than an earlier one; all messages share one thread, so it must stay fast.
+* **Choice & Reason:** **Option 3.** With 500 operators connected and about 170 locations per second, 20 reports reached their operator in 28 ms at the median and 58 ms at most, counted from sending the report (`tests/realtime/realtime_test.py`, server and test on one laptop). Locations do not use this thread; they go out in one batch per second.
+* **AI Input:** Proposed the single ordered thread, and wrote the code and the test.
+
+---
+
+### Entry 31 — A queue for each connection
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** Every connection has its own queue of up to 200 messages and its own virtual thread. A client whose queue is full, or that misses two pings, is disconnected and reloads over REST.
+* **Context:** Sending to a phone with a bad connection can block for many seconds, and everyone after it would wait.
+* **Options Considered:**
+    1. **Send to clients one after another:** No extra memory; one stuck client delays the rest.
+    2. **An unlimited queue:** Never drops a client; memory grows for every stuck client.
+    3. **A limited queue per connection:** Only the slow client is affected; it has to reconnect.
+* **Choice & Reason:** **Option 3.** A unit test blocks one client and checks that another still gets every message. The live test keeps an admin that never reads connected during the 500-operator run.
+* **AI Input:** Suggested the limited queue and tested it with a client that stops reading.

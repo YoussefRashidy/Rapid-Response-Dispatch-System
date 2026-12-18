@@ -52,10 +52,7 @@ public class AssignmentTrigger {
                 try {
                     var assignmentResult = assignmentService.triggerAssignment() ;
                     switch (assignmentResult.status()) {
-                        case AssignmentStatus.ASSIGNED -> {
-                            retries = 0;
-                            // TODO: push the assignment over WebSocket
-                        }
+                        case AssignmentStatus.ASSIGNED -> retries = 0;
                         case AssignmentStatus.CONTENTION_RETRY_EXCEEDED,
                              AssignmentStatus.CONFLICT_1062 -> {
                             retries++;

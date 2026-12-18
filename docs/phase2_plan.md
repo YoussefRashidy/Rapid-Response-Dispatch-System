@@ -13,7 +13,7 @@ This file splits our Phase 2 work into branches and lists the decisions behind e
 |:-:|---|---|---|---|
 | 1 | `feat/p2-api-foundation` | Operator sign-up, priority values, UTC times, CORS, tracking and active-mission data | – | Done |
 | 2 | `feat/p2-admin-api` | Active incidents, statistics and event feed | 1 | Done |
-| 3 | `feat/p2-realtime` | WebSocket server and live messages | 1 | Not started |
+| 3 | `feat/p2-realtime` | WebSocket server and live messages | 1 | Done |
 | 4 | `feat/p2-routing` | OSRM, route and ETA endpoint | 1 | Not started |
 | 5 | `feat/p2-admin-web` | Admin login and live dashboard | 1, 2, 3 | Not started |
 | 6 | `feat/p2-mobile-citizen` | App setup, login and sign-up, citizen screens | 1, 3, 4, 5 | Not started |
@@ -99,15 +99,16 @@ Agree on any change here before coding it, because the apps and the load-test sc
 
 First message from the client: `{"type": "auth", "token": "<JWT>"}`
 Every later message from the server: `{"type": "...", "at": "<UTC time>", "data": {...}}`
+Fields, close codes and examples: [realtime_messages.md](realtime_messages.md)
 
 | Type | Sent to | When |
 |---|---|---|
 | `ready` | The client | The token was accepted |
 | `mission.assigned` | The assigned operator | An incident is assigned to them |
 | `incident.updated` | The reporter and all admins | An incident is created, assigned, arrived or resolved |
-| `operator.location` | The reporter of that operator's active incident | The operator's position changes |
+| `operator.location` | The reporter of that operator's active incident | The operator reports a position, at most once per second |
 | `operator.updated` | All admins | A unit signs up or changes status |
-| `locations` | All admins | Once per second, only the positions that changed |
+| `locations` | All admins | Once per second, only the units that reported since the last batch |
 | `stats` | All admins | Every 5 seconds while an admin is connected |
 
 ## 4. Tasks by branch
@@ -151,12 +152,12 @@ Decisions: B5–B8, A1
 ### 3. `feat/p2-realtime`
 Decisions: L1–L7
 
-- [ ] Add the `/ws` endpoint, the token check, and a limit on how long a client may wait before authenticating
-- [ ] Track connections by user, allow several per user, and remove dead ones with a heartbeat
-- [ ] Send every message in the contract, after commit
-- [ ] Stop a slow client from blocking the others
-- [ ] Replace the TODO in `AssignmentTrigger` by sending from `AssignmentService`
-- [ ] Document the messages for the load-test scripts
+- [x] Add the `/ws` endpoint, the token check, and a limit on how long a client may wait before authenticating
+- [x] Track connections by user, allow several per user, and remove dead ones with a heartbeat
+- [x] Send every message in the contract, after commit
+- [x] Stop a slow client from blocking the others
+- [x] Replace the TODO in `AssignmentTrigger` by sending from `AssignmentService`
+- [x] Document the messages for the load-test scripts
 
 **Done when**
 - An assignment reaches the right operator from all three paths: a new report, going on duty and resolving.
