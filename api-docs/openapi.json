@@ -289,7 +289,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/OperatorResponse"
+                  "$ref": "#/components/schemas/MyOperatorResponse"
                 }
               }
             }
@@ -438,6 +438,26 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/IntegrityCheckResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/operators/me/mission": {
+      "get": {
+        "tags": [
+          "operator-controller"
+        ],
+        "operationId": "mission",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentResponse"
                 }
               }
             }
@@ -644,6 +664,9 @@
           "resolvedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/AssignedOperator"
           }
         }
       },
@@ -670,6 +693,14 @@
             "type": "string",
             "maxLength": 30,
             "minLength": 0
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "CITIZEN",
+              "OPERATOR",
+              "ADMIN"
+            ]
           }
         },
         "required": [
@@ -780,6 +811,9 @@
             "type": "string"
           },
           "role": {
+            "type": "string"
+          },
+          "fullName": {
             "type": "string"
           }
         }
@@ -894,6 +928,64 @@
             "items": {
               "$ref": "#/components/schemas/ActiveIncidentWithNonBusyOperatorRow"
             }
+          }
+        }
+      },
+      "AssignedOperator": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string"
+          },
+          "callsign": {
+            "type": "string"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "positionAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyOperatorResponse": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "callsign": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OFF_DUTY",
+              "AVAILABLE",
+              "BUSY"
+            ]
+          },
+          "pendingOffDuty": {
+            "type": "boolean"
+          },
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "lastRecordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedToday": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       }

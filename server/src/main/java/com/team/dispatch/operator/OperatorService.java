@@ -11,6 +11,7 @@ import com.team.dispatch.operator.OperatorDtos.DutyOffResponse;
 import com.team.dispatch.operator.OperatorDtos.DutyOnResponse;
 import com.team.dispatch.operator.OperatorDtos.LocationRequest;
 import com.team.dispatch.operator.OperatorDtos.LocationResponse;
+import com.team.dispatch.operator.OperatorDtos.MyOperatorResponse;
 import com.team.dispatch.operator.OperatorDtos.OperatorResponse;
 import com.team.dispatch.operator.OperatorDtos.PromoteOperatorRequest;
 import com.team.dispatch.operator.OperatorDtos.ResolveResponse;
@@ -19,6 +20,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 
@@ -26,6 +30,9 @@ import java.util.Objects;
 public class OperatorService {
 
     private static final Logger log = LoggerFactory.getLogger(OperatorService.class);
+
+    // "Completed today" follows the operators' day, not the UTC day
+    private static final ZoneId CITY_ZONE = ZoneId.of("Africa/Cairo");
 
     private final OperatorDao operatorDao;
     private final AssignmentService assignmentService;
@@ -55,6 +62,13 @@ public class OperatorService {
     public OperatorResponse getOperatorProfile(long operatorId) {
         return operatorDao.findProfileById(operatorId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Operator not found"));
+    }
+
+    public MyOperatorResponse getMyProfile(long operatorId) {
+        Instant startOfToday = LocalDate.now(CITY_ZONE).atStartOfDay(CITY_ZONE).toInstant();
+        return MyOperatorResponse.from(
+                getOperatorProfile(operatorId),
+                operatorDao.countResolvedSince(operatorId, startOfToday));
     }
 
     public List<OperatorResponse> getAllOperators() {

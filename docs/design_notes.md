@@ -6,7 +6,7 @@ Seven tables, in third normal form. Each one holds one kind of fact, and anythin
 
 | Table | Holds | Why it is separate |
 |---|---|---|
-| `users` | Every account: `role` (`citizen`, `operator`, `admin`), name, unique email, password hash | One login path for all roles; a citizen is promoted to operator by changing `role`, not by creating a second account |
+| `users` | Every account: `role` (`citizen`, `operator`, `admin`), name, unique email, password hash | One login path for all roles. People choose citizen or operator when they sign up; admins exist only in the seed data |
 | `operators` | One row per operator, keyed by `user_id`: `status` (`off_duty`, `available`, `busy`), unique `callsign`, `pending_off_duty` | Fields only operators have. The trigger `trg_operators_check_role` rejects a row whose user is not an operator. `status` is what dispatch locks and filters on |
 | `incidents` | A report and its whole lifecycle: reporter, severity, position, `status` (`pending`, `assigned`, `arrived`, `resolved`), the assigned `operator_id` and the four lifecycle timestamps | The single source of truth for assignments (section 3). History stays in the same table: a resolved incident keeps its operator and times |
 | `current_locations` | One row per operator: latest `latitude`, `longitude`, `recorded_at` | GPS pings arrive every few seconds. Keeping them off `operators` means a location write never touches the row dispatch locks. Only the latest position is kept; we chose not to store a location history |
@@ -18,7 +18,7 @@ Seven tables, in third normal form. Each one holds one kind of fact, and anythin
 
 **Redundancy we accept on purpose.** `operators.status` repeats what the incidents imply (busy means one active incident). It is kept because dispatch must filter and lock available operators cheaply, and `drift_checks.sql` proves the two agree (section 3). `incidents.active_operator_id` is a generated column, so it cannot drift.
 
-**Types.** All eight timestamp columns are `DATETIME(3)`: aging and response times need sub-second order, and same-second reports must not tie. Times are written with the database clock `NOW(3)`, never from Java, so comparisons such as the 15-second freshness check use one clock. Coordinates are `DECIMAL(9,6)` (about 0.1 m), bounded by `CHECK` constraints. Closed sets of values (`role`, `status`) are `ENUM`s.
+**Types.** All eight timestamp columns are `DATETIME(3)`: aging and response times need sub-second order, and same-second reports must not tie. Times are written with the database clock `NOW(3)`, never from Java, so comparisons such as the 15-second freshness check use one clock. Every database session runs in UTC, and the API returns times in UTC with a `Z`. Coordinates are `DECIMAL(9,6)` (about 0.1 m), bounded by `CHECK` constraints. Closed sets of values (`role`, `status`) are `ENUM`s.
 
 ## 2. Priority Formula & Assignment Engine (Slice 1)
 
@@ -28,15 +28,15 @@ Seven tables, in third normal form. Each one holds one kind of fact, and anythin
 effective_priority = severity_weight + aging_rate_per_min × minutes_waiting
 ```
 
-`severity_weight` comes from `severity_weights` and `aging_rate_per_min` from `system_config`. The seeded values (`V5__seed.sql`) are:
+`severity_weight` comes from `severity_weights` and `aging_rate_per_min` from `system_config`. The seeded values (`V2__seed_priority_config.sql`) are:
 
 | Severity | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
-| Weight | 10 | 20 | 40 | 80 | 160 |
+| Weight | 10 | 25 | 45 | 70 | 100 |
 
-with an aging rate of 1.5 points per minute. Ties go to the older incident (`created_at`), then the lower `id`, so the order is always fully determined.
+with an aging rate of 25 points per minute. Ties go to the older incident (`created_at`), then the lower `id`, so the order is always fully determined.
 
-**Why these numbers.** Weights double at each level, so severity dominates when incidents arrive close together. Aging guarantees that nothing waits forever: an incident gains 1.5 points a minute, so a severity-1 report overtakes a brand-new severity-2 after about 7 minutes, and overtakes even a brand-new severity-5 after 100 minutes ((160 - 10) / 1.5). The ratio between the weight gaps and the aging rate sets the trade-off between urgency and fairness, and both are data, so they can be tuned without code.
+**Why these numbers.** The gaps between levels (15, 20, 25, 30) grow with severity, so the more urgent of two incidents that arrive close together goes first, and critical ones stand out most. Aging guarantees that nothing waits forever: an incident gains 25 points a minute, so a severity-1 report overtakes a brand-new severity-2 after 36 seconds, and overtakes even a brand-new severity-5 after 3.6 minutes ((100 - 10) / 25). We chose the rate for the load test, where the backlog lasts about 7 to 8 minutes: at a slow rate such as 1.5 points a minute, an incident would gain only 12 points in that time and aging would hardly change the order. The ratio between the weight gaps and the aging rate sets the trade-off between urgency and fairness, and both are data, so they can be tuned without code.
 
 **Computed, never stored.** The priority is calculated in the query at the moment of the pick, from `created_at` and `NOW(3)`. A stored score would need a job to update every pending row every minute and would always be slightly stale. The cost is that the sort cannot use an index. `idx_incidents_status` narrows the work to pending incidents, which stay a small share of all incidents. With 51,134 incidents of which 1,060 are pending, the pick takes about 15 ms instead of 187 ms (`database/perf/results.md`). The admin queue (`GET /api/admin/queue`) uses the same expression, so it shows exactly the order dispatch follows.
 
@@ -108,6 +108,7 @@ busy      --mark_resolved----------->  off_duty    (if go_off_duty was requested
 
 | Procedure | What it does | Main outcomes |
 |---|---|---|
+| `register_operator` | Operator sign-up: creates the user and an `off_duty` operator row in one transaction, with callsign `OP-<user id>` | `REGISTERED`, `DUPLICATE_EMAIL` |
 | `promote_to_operator` | Changes a citizen's `role` and creates an `off_duty` operator row | `PROMOTED`, `NOT_A_CITIZEN`, `DUPLICATE_CALLSIGN` |
 | `go_on_duty` | Opens a duty session, writes the first position and sets `available` | `ON_DUTY`, `ALREADY_ON_DUTY` |
 | `go_off_duty` | If `available`: closes the session and sets `off_duty`. If `busy`: only sets `pending_off_duty` | `OFF_DUTY`, `PENDING_OFF_DUTY` |

@@ -1,7 +1,7 @@
 package com.team.dispatch.incident;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 // One row of the incidents table
 public record Incident(
@@ -13,8 +13,18 @@ public record Incident(
         BigDecimal longitude,
         String description,
         String status,
-        LocalDateTime createdAt,
-        LocalDateTime assignedAt,
-        LocalDateTime arrivedAt,
-        LocalDateTime resolvedAt) {
+        Instant createdAt,
+        Instant assignedAt,
+        Instant arrivedAt,
+        Instant resolvedAt,
+        AssignedOperator operator) {
+
+    // Who handles the incident: null while pending. The position is set only while the incident is active
+    public record AssignedOperator(
+            String fullName,
+            String callsign,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            Instant positionAt) {
+    }
 }

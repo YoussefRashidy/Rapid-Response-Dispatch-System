@@ -1,4 +1,5 @@
 package com.team.dispatch.incident;
+import com.team.dispatch.incident.Incident.AssignedOperator;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
@@ -9,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public final class IncidentDtos {
 
@@ -33,16 +34,18 @@ public final class IncidentDtos {
             BigDecimal longitude,
             String description,
             String status,
-            LocalDateTime createdAt,
-            LocalDateTime assignedAt,
-            LocalDateTime arrivedAt,
-            LocalDateTime resolvedAt) {
+            Instant createdAt,
+            Instant assignedAt,
+            Instant arrivedAt,
+            Instant resolvedAt,
+            AssignedOperator operator) {
 
         public static IncidentResponse from(Incident i) {
             return new IncidentResponse(
                     i.id(), i.reporterId(), i.operatorId(), i.severity(),
                     i.latitude(), i.longitude(), i.description(), i.status(),
-                    i.createdAt(), i.assignedAt(), i.arrivedAt(), i.resolvedAt());
+                    i.createdAt(), i.assignedAt(), i.arrivedAt(), i.resolvedAt(),
+                    i.operator());
         }
     }
 }

@@ -20,10 +20,10 @@
 
 ## Decision Index by Domain
 
-* **1. Schema, State & Data Integrity:** Entries 1, 3, 10, 11, 15, 19
+* **1. Schema, State & Data Integrity:** Entries 1, 3, 10, 11, 15, 19, 25
 * **2. Concurrency, Dispatch & Background Processing:** Entries 2, 4, 5, 6, 16
-* **3. Spatial Search, Priority & Indexing:** Entries 7, 8, 9, 12, 21, 22
-* **4. API Boundaries, Procedures & Verification:** Entries 13, 14, 17, 18, 20
+* **3. Spatial Search, Priority & Indexing:** Entries 7, 8, 9, 12, 21, 22, 24
+* **4. API Boundaries, Procedures & Verification:** Entries 13, 14, 17, 18, 20, 23, 26
 
 ---
 
@@ -338,3 +338,60 @@
     3. Read credentials from Compose, create a uniquely named test database, and choose a free host port when needed.
 * **Choice & Reason:** **Option 3.** The runner reads credentials from Compose, uses a unique test database, skips seed migration `V5`, and selects a free host port if `3306` is busy. It applies migrations, runs SQL proofs and concurrency scenarios, runs Maven tests, and checks the live integrity endpoint. It detects JDK 25, temporarily enables and restores `log_bin_trust_function_creators`, drops only its generated database, and stops MySQL only if it started the service.
 * **AI Input:** We fixed argument handling and PowerShell native-command stderr handling exposed by real runs. On MySQL 8.0.46 and Java 25.0.2, all 50 incidents assigned with 50 operators; with five operators, five assigned and 45 remained pending; the direct-update race produced one success and one expected `1062`. Maven tests passed and the live integrity endpoint returned HTTP 200 healthy.
+
+---
+
+## 5. Phase 2 Decisions
+
+### Entry 23 — Operators sign up directly
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** Sign-up accepts the role citizen or operator, never admin. `register_operator` creates the user and the operator profile in one transaction, with callsign `OP-<user id>`.
+* **Context:** The brief says operators register themselves, and the load test creates hundreds of operator accounts. Until now an admin had to promote a citizen.
+* **Options Considered:**
+    1. **Admin promotes a citizen:** Controls who becomes an operator; contradicts the brief, needs an extra screen, and the operator must log in again because the role is in the JWT.
+    2. **Two inserts from Java:** No new procedure; a failure between them could leave an operator without a profile unless the code manages the transaction.
+    3. **One stored procedure:** Atomic and consistent with the other lifecycle procedures (Entry 17); one more migration.
+* **Choice & Reason:** **Option 3.** It matches the brief and never leaves half an account. In a real deployment, new operators would need approval.
+* **AI Input:** First advised keeping admin promotion. After reading the brief it corrected this and proposed the procedure and the generated callsign; we kept both.
+
+---
+
+### Entry 24 — One source for the priority values
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** Use the Entry 9 values (weights 10, 25, 45, 70, 100 and aging of 25 per minute), seeded only in `V2`.
+* **Context:** `V5` overwrote `V2` with 10, 20, 40, 80, 160 and 1.5 per minute, so the app and the design notes disagreed with Entry 9 and with the test runner, which skips `V5`.
+* **Options Considered:**
+    1. **Keep the `V5` values:** Severity dominates strongly; an incident gains only 12 points in an 8-minute test, so aging barely changes the order.
+    2. **Keep the Entry 9 values:** Aging is visible during the load test; long waits can outrank severity within minutes.
+* **Choice & Reason:** **Option 2.** The brief wants the backlog to test priority aging. A severity 1 passes a new severity 5 after 3.6 minutes instead of 100.
+* **AI Input:** Found the mismatch, compared both sets over the test window and recommended Option 2. We asked it to pick the more reasonable set and accepted its choice.
+
+---
+
+### Entry 25 — UTC in every session and response
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** Every server connection sets its session to UTC, and the API returns times as UTC ending in `Z`.
+* **Context:** `DATETIME` stores no zone. Docker's MySQL runs in UTC but an installed MySQL uses the computer's zone, and the API sent times without a zone, so phones in Egypt could be 2 to 3 hours off.
+* **Options Considered:**
+    1. **Ask everyone to configure MySQL for UTC:** No code; easy to forget, and the error is silent.
+    2. **Change the columns to `TIMESTAMP`:** MySQL converts automatically; alters eight columns and still depends on the session zone.
+    3. **Set the session zone in the connection pool and send UTC:** One setting that works on every machine; tools such as Workbench still use their own zone.
+* **Choice & Reason:** **Option 3.** It needs no schema change, and the apps convert to local time themselves.
+* **AI Input:** Pointed out the missing zone and proposed Option 3. It was checked against a MySQL server running at UTC+2.
+
+---
+
+### Entry 26 — Share the operator's position only during the mission
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** An incident response includes the operator's name and callsign once assigned, and their position only while the incident is `assigned` or `arrived`.
+* **Context:** The citizen's status screen shows the operator moving, but a citizen should not be able to follow an operator afterwards.
+* **Options Considered:**
+    1. **A separate tracking endpoint:** Smaller incident responses; a second request and a second access check.
+    2. **Always include the position:** Simplest query; exposes the operator after the mission ends.
+    3. **Join the position only for active incidents:** One request, and the rule is in the SQL join; three more joins by primary key.
+* **Choice & Reason:** **Option 3.** It reuses the access rule of Entry 14, and no client can forget to hide the position.
+* **AI Input:** Proposed the rule and the join condition; we kept it.

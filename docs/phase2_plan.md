@@ -11,7 +11,7 @@ This file splits our Phase 2 work into branches and lists the decisions behind e
 
 | # | Branch | What it delivers | Needs | Status |
 |:-:|---|---|---|---|
-| 1 | `feat/p2-api-foundation` | Operator sign-up, priority values, UTC times, CORS, tracking and active-mission data | – | In progress |
+| 1 | `feat/p2-api-foundation` | Operator sign-up, priority values, UTC times, CORS, tracking and active-mission data | – | Done |
 | 2 | `feat/p2-admin-api` | Active incidents, statistics and event feed | 1 | Not started |
 | 3 | `feat/p2-realtime` | WebSocket server and live messages | 1 | Not started |
 | 4 | `feat/p2-routing` | OSRM, route and ETA endpoint | 1 | Not started |
@@ -115,14 +115,14 @@ Every later message from the server: `{"type": "...", "at": "<UTC time>", "data"
 ### 1. `feat/p2-api-foundation`
 Decisions: B1–B4, G5
 
-- [ ] Add `V11__register_operator.sql` and the `role` field on sign-up
-- [ ] Remove the severity weights and aging rate from `V5__seed.sql`, so `V2` is their only source
-- [ ] Update the priority section of `design_notes.md` to the B3 values
-- [ ] Return UTC times everywhere, and make the database session use UTC on every machine
-- [ ] Allow the admin web origin (CORS), read from config
-- [ ] Add the REST changes marked branch 1
-- [ ] Add `V11` to `tests/run_checks.ps1`, and add the missing `V9` and `V10` plus `V11` to the README list
-- [ ] Update Swagger and Postman
+- [x] Add `V11__register_operator.sql` and the `role` field on sign-up
+- [x] Remove the severity weights and aging rate from `V5__seed.sql`, so `V2` is their only source
+- [x] Update the priority section of `design_notes.md` to the B3 values
+- [x] Return UTC times everywhere, and make the database session use UTC on every machine
+- [x] Allow the admin web origin (CORS), read from config
+- [x] Add the REST changes marked branch 1
+- [x] Add `V11` to `tests/run_checks.ps1`, and add the missing `V9` and `V10` plus `V11` to the README list
+- [x] Update Swagger and Postman
 
 **Done when**
 - An operator can sign up, go on duty and receive an assignment without an admin.

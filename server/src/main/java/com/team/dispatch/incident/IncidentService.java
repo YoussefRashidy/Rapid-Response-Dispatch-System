@@ -70,6 +70,11 @@ public class IncidentService {
         return IncidentResponse.from(incident);
     }
 
+    // The incident the operator is working on now, if any
+    public Optional<IncidentResponse> getActiveMission(long operatorId) {
+        return incidentDao.findActiveByOperator(operatorId).map(IncidentResponse::from);
+    }
+
     // The logged-in user's own reports, newest first
     public List<IncidentResponse> getMine(long userId) {
         List<IncidentResponse> result = new ArrayList<>();

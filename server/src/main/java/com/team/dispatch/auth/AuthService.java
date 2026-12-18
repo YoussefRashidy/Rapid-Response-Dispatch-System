@@ -24,20 +24,45 @@ public class AuthService {
     }
 
     public AuthResponse signup(SignupRequest request) {
+        Role role = request.role() == null ? Role.CITIZEN : request.role();
+        if (role == Role.ADMIN) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Role must be CITIZEN or OPERATOR");
+        }
+
         String email = request.email().trim().toLowerCase();
         String fullName = request.fullName().trim();
         String phone = (request.phone() == null || request.phone().isBlank()) ? null : request.phone().trim();
         String hash = passwordEncoder.encode(request.password());
 
-        long id;
-        try {
-            id = userDao.insert(Role.CITIZEN, fullName, email, hash, phone);
-        } catch (DuplicateKeyException e) {
-            throw new ApiException(HttpStatus.CONFLICT, "Email is already registered");
-        }
+        long id = role == Role.OPERATOR
+                ? registerOperator(fullName, email, hash, phone)
+                : registerCitizen(fullName, email, hash, phone);
 
-        String token = jwtService.generateToken(id, Role.CITIZEN.dbValue());
-        return new AuthResponse(token, id, Role.CITIZEN, fullName);
+        String token = jwtService.generateToken(id, role.dbValue());
+        return new AuthResponse(token, id, role, fullName);
+    }
+
+    private long registerCitizen(String fullName, String email, String hash, String phone) {
+        try {
+            return userDao.insert(Role.CITIZEN, fullName, email, hash, phone);
+        } catch (DuplicateKeyException e) {
+            throw emailTaken();
+        }
+    }
+
+    private long registerOperator(String fullName, String email, String hash, String phone) {
+        var result = userDao.registerOperator(fullName, email, hash, phone);
+        return switch (String.valueOf(result.status())) {
+            case "REGISTERED" -> result.userId();
+            case "DUPLICATE_EMAIL" -> throw emailTaken();
+            case "DUPLICATE_CALLSIGN" ->
+                    throw new ApiException(HttpStatus.CONFLICT, "Could not generate a free callsign, please try again");
+            default -> throw new IllegalStateException("Unexpected register_operator status: " + result.status());
+        };
+    }
+
+    private static ApiException emailTaken() {
+        return new ApiException(HttpStatus.CONFLICT, "Email is already registered");
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -57,6 +82,7 @@ public class AuthService {
 
         return new AuthDtos.MeResponse(
                 user.id(),
+                user.fullName(),
                 user.email(),
                 Role.fromDb(String.valueOf(user.role())).name()
         );

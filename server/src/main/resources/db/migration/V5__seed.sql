@@ -1,18 +1,13 @@
 -- V5__seed.sql
 -- Local dev/test password for all seeded accounts below: password123
 SET @dev_hash = '$2a$10$ROKAEaDSAHn4MW5InfcyuO2b3wT9X2oG5qAiuvCKtcbjSBMEEsEX.';
--- 1. Severity Weights (1 - 5)
-INSERT INTO severity_weights (severity, weight) VALUES
-    (1, 10.00),
-    (2, 20.00),
-    (3, 40.00),
-    (4, 80.00),
-    (5, 160.00)
-ON DUPLICATE KEY UPDATE weight = VALUES(weight);
+-- Seeded times use NOW(3), and the server reads every time as UTC.
+SET time_zone = '+00:00';
 
--- 2. System Config (baseline operational & aging parameters)
+-- 1. Severity weights and the aging rate are seeded only in V2__seed_priority_config.sql.
+
+-- 2. System Config (baseline operational parameters)
 INSERT INTO system_config (config_key, config_value, description) VALUES
-      ('aging_rate_per_min', '1.5', 'Effective priority points added per minute an incident waits'),
       ('max_location_age_sec', '15', 'Maximum age in seconds for an operator location to be considered fresh'),
       ('record_location_history', 'false', 'Toggle whether location updates are archived outside current_locations'),
       ('candidate_initial_radius_m', '1000', 'First search radius in metres for find_candidate_operators; doubles until enough operators are found'),

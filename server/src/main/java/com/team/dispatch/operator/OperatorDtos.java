@@ -9,7 +9,7 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public final class OperatorDtos {
 
@@ -33,7 +33,25 @@ public final class OperatorDtos {
             boolean pendingOffDuty,
             BigDecimal latitude,
             BigDecimal longitude,
-            LocalDateTime lastRecordedAt) {
+            Instant lastRecordedAt) {
+    }
+
+    // What the operator app shows about the logged-in operator
+    public record MyOperatorResponse(
+            long userId,
+            String callsign,
+            Status status,
+            boolean pendingOffDuty,
+            BigDecimal latitude,
+            BigDecimal longitude,
+            Instant lastRecordedAt,
+            int completedToday) {
+
+        public static MyOperatorResponse from(OperatorResponse o, int completedToday) {
+            return new MyOperatorResponse(
+                    o.userId(), o.callsign(), o.status(), o.pendingOffDuty(),
+                    o.latitude(), o.longitude(), o.lastRecordedAt(), completedToday);
+        }
     }
 
     public record DutyOnResponse(
@@ -51,18 +69,18 @@ public final class OperatorDtos {
     public record LocationResponse(
             BigDecimal latitude,
             BigDecimal longitude,
-            LocalDateTime recordedAt) {
+            Instant recordedAt) {
     }
 
     public record ArriveResponse(
             long incidentId,
             String status,
-            LocalDateTime arrivedAt) {
+            Instant arrivedAt) {
     }
 
     public record ResolveResponse(
             long resolvedIncidentId,
-            LocalDateTime resolvedAt,
+            Instant resolvedAt,
             Status operatorStatus,
             boolean wentOffDuty,
             Long nextAssignedIncidentId) {

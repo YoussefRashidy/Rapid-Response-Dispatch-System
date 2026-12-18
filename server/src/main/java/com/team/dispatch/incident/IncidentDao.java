@@ -1,5 +1,7 @@
 package com.team.dispatch.incident;
 
+import com.team.dispatch.common.DbTime;
+import com.team.dispatch.incident.Incident.AssignedOperator;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -11,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,8 +21,21 @@ import java.util.Optional;
 public class IncidentDao {
 
     private static final String SELECT_INCIDENT =
-            "SELECT id, reporter_id, operator_id, severity, latitude, longitude, description, "
-                    + "status, created_at, assigned_at, arrived_at, resolved_at FROM incidents ";
+            """
+            SELECT i.id, i.reporter_id, i.operator_id, i.severity, i.latitude, i.longitude, i.description,
+                   i.status, i.created_at, i.assigned_at, i.arrived_at, i.resolved_at,
+                   u.full_name    AS operator_name,
+                   o.callsign     AS operator_callsign,
+                   cl.latitude    AS operator_latitude,
+                   cl.longitude   AS operator_longitude,
+                   cl.recorded_at AS operator_position_at
+            FROM incidents i
+            LEFT JOIN operators o ON o.user_id = i.operator_id
+            LEFT JOIN users u ON u.id = i.operator_id
+            -- the position is shared only while the operator is on this incident
+            LEFT JOIN current_locations cl
+                   ON cl.operator_id = i.operator_id AND i.status IN ('assigned', 'arrived')
+            """;
 
     private final JdbcTemplate jdbc;
     private final NamedParameterJdbcTemplate namedJdbc;
@@ -33,10 +48,11 @@ public class IncidentDao {
             rs.getBigDecimal("longitude"),
             rs.getString("description"),
             rs.getString("status"),
-            rs.getObject("created_at", LocalDateTime.class),
-            rs.getObject("assigned_at", LocalDateTime.class),  // null until it happens
-            rs.getObject("arrived_at", LocalDateTime.class),
-            rs.getObject("resolved_at", LocalDateTime.class)
+            DbTime.read(rs, "created_at"),
+            DbTime.read(rs, "assigned_at"),  // null until it happens
+            DbTime.read(rs, "arrived_at"),
+            DbTime.read(rs, "resolved_at"),
+            mapOperator(rs)
     );
 
     public IncidentDao(JdbcTemplate jdbc) {
@@ -44,6 +60,19 @@ public class IncidentDao {
         this.namedJdbc = new NamedParameterJdbcTemplate(jdbc);
     }
 
+
+    private static AssignedOperator mapOperator(ResultSet rs) throws SQLException {
+        String callsign = rs.getString("operator_callsign");
+        if (callsign == null) {
+            return null;
+        }
+        return new AssignedOperator(
+                rs.getString("operator_name"),
+                callsign,
+                rs.getBigDecimal("operator_latitude"),
+                rs.getBigDecimal("operator_longitude"),
+                DbTime.read(rs, "operator_position_at"));
+    }
 
     public long insert(long reporterId, int severity, BigDecimal latitude, BigDecimal longitude, String description) {
         String sql = "INSERT INTO incidents (reporter_id, severity, latitude, longitude, description) "
@@ -67,16 +96,23 @@ public class IncidentDao {
     }
 
     public Optional<Incident> findById(long id) {
-        List<Incident> incidents = jdbc.query(SELECT_INCIDENT + "WHERE id = ?", incidentRowMapper, id);
+        List<Incident> incidents = jdbc.query(SELECT_INCIDENT + "WHERE i.id = ?", incidentRowMapper, id);
         if (incidents.isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(incidents.getFirst());
     }
 
+    // The operator's current mission. uq_incidents_active_operator allows at most one
+    public Optional<Incident> findActiveByOperator(long operatorId) {
+        return jdbc.query(SELECT_INCIDENT + "WHERE i.active_operator_id = ?", incidentRowMapper, operatorId)
+                .stream()
+                .findFirst();
+    }
+
     // Newest first. Uses the index MySQL creates for the reporter_id foreign key
     public List<Incident> findByReporter(long reporterId) {
-        return jdbc.query(SELECT_INCIDENT + "WHERE reporter_id = ? ORDER BY created_at DESC, id DESC",
+        return jdbc.query(SELECT_INCIDENT + "WHERE i.reporter_id = ? ORDER BY i.created_at DESC, i.id DESC",
                 incidentRowMapper, reporterId);
     }
 }

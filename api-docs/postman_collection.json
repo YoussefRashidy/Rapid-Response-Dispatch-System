@@ -44,6 +44,37 @@
           }
         },
         {
+          "name": "Signup (Operator)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.collectionVariables.set('operatorToken', pm.response.json().token);",
+                  "  pm.collectionVariables.set('operatorUserId', pm.response.json().userId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Test Operator\",\n  \"email\": \"new.operator@example.com\",\n  \"password\": \"password123\",\n  \"phone\": \"01020000099\",\n  \"role\": \"OPERATOR\"\n}"
+            }
+          }
+        },
+        {
           "name": "Login (Citizen)",
           "event": [
             {
@@ -216,6 +247,19 @@
               "mode": "raw",
               "raw": "{\n  \"latitude\": 31.201200,\n  \"longitude\": 29.918500\n}"
             }
+          }
+        },
+        {
+          "name": "Get My Active Mission (204 if none)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{operatorToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/operators/me/mission"
           }
         },
         {
