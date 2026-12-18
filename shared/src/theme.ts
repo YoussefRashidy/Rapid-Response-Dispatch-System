@@ -10,6 +10,17 @@ export const severityColors: Record<Severity, { fill: string; text: string }> = 
   5: { fill: '#EF4444', text: '#420006' },
 };
 
+/** Light backgrounds for badges and unselected buttons. */
+export const severityContainers: Record<Severity, string> = {
+  1: '#DCFCE7',
+  2: '#ECFCCB',
+  3: '#FEF3C7',
+  4: '#FFEDD5',
+  5: '#FEE2E2',
+};
+
+export const severityLabels: Record<Severity, string> = { 1: 'Low', 2: 'Minor', 3: 'Medium', 4: 'High', 5: 'Critical' };
+
 export const unitColors: Record<UnitStatus, string> = {
   AVAILABLE: '#22C55E',
   BUSY: '#3B82F6',

@@ -514,3 +514,31 @@ The write cost is smaller than the variation between rounds. The statistics gain
     2. **Map layers:** Drawn by the graphics card; pins are limited to circles, icons and text.
 * **Choice & Reason:** **Option 2.** With 998 units and 2,000 extra incidents, while 198 positions per second arrived, the page stayed at 60 frames per second on one developer laptop. This was not a formal load test.
 * **AI Input:** Suggested layers and measured the frame rate.
+
+---
+
+### Entry 35 — A report needs a confirmed place
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** The pin follows the phone's GPS until the citizen drags it or taps the map. Without GPS, the report cannot be sent until the citizen has placed the pin.
+* **Context:** GPS can be refused, switched off or slow. The map has to start somewhere, so there is always a pin on it.
+* **Options Considered:**
+    1. **Require GPS:** Always a real position; a citizen who refuses it cannot report at all.
+    2. **Send the pin wherever it is:** Nothing blocks the report; a unit can be sent to the city centre by mistake.
+    3. **Accept GPS or a placed pin, nothing else:** One extra step for citizens without GPS.
+* **Choice & Reason:** **Option 3.** A wrong place costs more than one extra step. The text stays on the screen after every error.
+* **AI Input:** Pointed out the risk of sending the starting position, and wrote the screen.
+
+---
+
+### Entry 36 — The citizen app is live only while it is open
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** The citizen app closes its WebSocket in the background. When it opens again, it reconnects and loads the reports over REST.
+* **Context:** Android stops network work of apps in the background, and a dead connection can look open for a while.
+* **Options Considered:**
+    1. **Keep the connection with a background service:** Updates arrive at any time; needs a permanent notification and uses battery.
+    2. **Firebase notifications:** Reliable in the background; we decided against Firebase, and it needs internet access.
+    3. **Connect only while open:** Simple; the citizen sees changes after opening the app.
+* **Choice & Reason:** **Option 3.** Only operators must be reached in the background, and their app will use a location service for that.
+* **AI Input:** Compared the options and wrote the code.

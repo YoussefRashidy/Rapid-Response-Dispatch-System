@@ -1,4 +1,4 @@
-import type { FeedPage, Incident, Session, Stats, Unit } from './types';
+import type { FeedPage, Incident, NewAccount, NewReport, Route, Session, Stats, Unit } from './types';
 
 export class ApiError extends Error {
   /** status is 0 when the server could not be reached. */
@@ -45,6 +45,18 @@ export function createApi(baseUrl: string, token: () => string | null) {
 
   return {
     login: (email: string, password: string) => request<Session>('POST', '/api/auth/login', { email, password }),
+    signUp: (account: NewAccount) => request<Session>('POST', '/api/auth/signup', account),
+
+    report: (report: NewReport) =>
+      request<Incident>('POST', '/api/incidents', {
+        ...report,
+        latitude: sixDecimals(report.latitude), // the server refuses more
+        longitude: sixDecimals(report.longitude),
+      }),
+    myIncidents: () => request<Incident[]>('GET', '/api/incidents/mine'),
+    /** Fails with 409 when no unit is on the way. */
+    route: (incidentId: number) => request<Route>('GET', `/api/incidents/${incidentId}/route`),
+
     activeIncidents: () => request<Incident[]>('GET', '/api/admin/incidents/active'),
     units: () => request<Unit[]>('GET', '/api/admin/operators'),
     stats: () => request<Stats>('GET', '/api/admin/stats'),
@@ -54,6 +66,8 @@ export function createApi(baseUrl: string, token: () => string | null) {
 }
 
 export type Api = ReturnType<typeof createApi>;
+
+const sixDecimals = (degrees: number) => Math.round(degrees * 1e6) / 1e6;
 
 function errorFrom(status: number, text: string): ApiError {
   try {

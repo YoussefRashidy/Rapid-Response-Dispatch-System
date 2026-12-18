@@ -80,7 +80,29 @@ If the server is not at `http://localhost:8080`, copy `admin-web/.env.example` t
 
 The demo units do not send positions, and the dispatcher only uses units with a position from the last 15 seconds. New incidents therefore stay waiting until a unit is on duty and sending its location.
 
-### Step 5: Run integrity proofs and concurrency tests
+### Step 5: Run the mobile app (Android)
+Needs Node.js 22 or newer, and Android Studio with its Android SDK. The first build downloads the Android NDK and libraries: allow about 10 GB of free disk space and half an hour. Later builds take a few minutes.
+
+1. Start an emulator in Android Studio, or connect a phone with USB debugging.
+2. Tell the build where Java and the SDK are (PowerShell, once per terminal):
+   ```powershell
+   $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
+   $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+   ```
+3. From the project root, build and open the app:
+   ```powershell
+   npm install
+   npm run android -w mobile
+   ```
+   The next time, `npm run mobile` is enough, unless `mobile/app.json` or a library changed.
+
+The app must reach the server over the network. During development it finds the address by itself. On the login screen, **Change** sets another one, for example `192.168.1.5:8080`. If a phone cannot connect, check that it is on the same Wi-Fi and that the Windows firewall allows port 8080. Newer Android versions also ask for access to nearby devices, which the app needs to reach the server.
+
+If the screen turns black in the emulator when the map opens, start the emulator with hardware graphics: `emulator -avd <name> -gpu host`.
+
+Citizens can sign up in the app, or use `citizen1@example.com`. `mobile/android/` is generated from `mobile/app.json`, so do not edit or commit it.
+
+### Step 6: Run integrity proofs and concurrency tests
 
 Run the SQL proofs:
 ```bash

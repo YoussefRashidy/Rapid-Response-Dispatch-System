@@ -3,11 +3,17 @@
   "private": true,
   "workspaces": [
     "shared",
-    "admin-web"
+    "admin-web",
+    "mobile"
   ],
   "scripts": {
     "admin": "npm run dev -w admin-web",
     "build": "npm run build --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "mobile": "npm run start -w mobile"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
   }
 }
