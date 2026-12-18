@@ -1,0 +1,329 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operator Home — Rapid Response</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F172A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#283044',
+        'on-primary-container': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F0F8',
+        'surface-container-high': '#E2E2E9',
+        'on-surface-variant': '#45464D',
+        'outline': '#76777D',
+        'outline-variant': '#E2E2E9',
+        'emergency-red': '#EF4444',
+        'emergency-action': '#DC2626',
+        'on-emergency-action': '#FFFFFF',
+        'emergency-container': '#FFEDEB',
+        'on-emergency-container': '#68000A',
+        'amber': '#F59E0B',
+        'amber-container': '#FFEEDE',
+        'on-amber-container': '#472A00',
+        'green': '#22C55E',
+        'green-container': '#C5FFC9',
+        'on-green-container': '#003915',
+        'blue': '#3B82F6',
+        'blue-container': '#EDF0FF',
+        'on-blue-container': '#002E6A',
+        'severity-1': '#22C55E',
+        'severity-1-container': '#DCFCE7',
+        'on-severity-1': '#003915',
+        'severity-2': '#84CC16',
+        'severity-2-container': '#ECFCCB',
+        'on-severity-2': '#1A2E05',
+        'severity-3': '#F59E0B',
+        'severity-3-container': '#FEF3C7',
+        'on-severity-3': '#472A00',
+        'severity-4': '#F97316',
+        'severity-4-container': '#FFEDD5',
+        'on-severity-4': '#431407',
+        'severity-5': '#EF4444',
+        'severity-5-container': '#FEE2E2',
+        'on-severity-5': '#420006',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes responderPulse {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.45); opacity: 0.12; }
+    }
+    .responder-pulse {
+      animation: responderPulse 2.4s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .responder-pulse { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto relative flex flex-col justify-between overflow-hidden bg-surface-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Full-Screen OpenStreetMap-Style Map Layer -->
+    <div class="absolute inset-0 z-0 select-none" aria-label="Operator location map">
+      <svg viewBox="0 0 390 844" class="w-full h-full object-cover block" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+        <!-- Base Land -->
+        <rect width="390" height="844" fill="#F1F5F9"></rect>
+
+        <!-- Parks & Green Areas -->
+        <polygon points="22,220 118,226 110,330 16,322" fill="#DCFCE7"></polygon>
+        <polygon points="274,470 370,476 364,582 268,574" fill="#DCFCE7"></polygon>
+        <rect x="28" y="540" width="76" height="68" rx="8" fill="#DCFCE7"></rect>
+
+        <!-- City Building Footprints -->
+        <rect x="134" y="228" width="52" height="36" rx="4" fill="#E2E8F0"></rect>
+        <rect x="206" y="232" width="56" height="34" rx="4" fill="#E2E8F0"></rect>
+        <rect x="284" y="228" width="70" height="44" rx="4" fill="#E2E8F0"></rect>
+        <rect x="132" y="344" width="48" height="42" rx="4" fill="#E2E8F0"></rect>
+        <rect x="206" y="348" width="52" height="40" rx="4" fill="#E2E8F0"></rect>
+        <rect x="24" y="396" width="66" height="48" rx="4" fill="#E2E8F0"></rect>
+        <rect x="128" y="462" width="54" height="46" rx="4" fill="#E2E8F0"></rect>
+        <rect x="202" y="466" width="48" height="44" rx="4" fill="#E2E8F0"></rect>
+        <rect x="134" y="566" width="58" height="44" rx="4" fill="#E2E8F0"></rect>
+        <rect x="210" y="570" width="50" height="40" rx="4" fill="#E2E8F0"></rect>
+
+        <!-- Secondary Streets -->
+        <g stroke="#CBD5E1" stroke-width="11" stroke-linecap="round">
+          <line x1="0" y1="310" x2="390" y2="326"></line>
+          <line x1="0" y1="434" x2="390" y2="450"></line>
+          <line x1="0" y1="548" x2="390" y2="564"></line>
+          <line x1="112" y1="0" x2="98" y2="844"></line>
+          <line x1="272" y1="0" x2="258" y2="844"></line>
+        </g>
+        <g stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round">
+          <line x1="0" y1="310" x2="390" y2="326"></line>
+          <line x1="0" y1="434" x2="390" y2="450"></line>
+          <line x1="0" y1="548" x2="390" y2="564"></line>
+          <line x1="112" y1="0" x2="98" y2="844"></line>
+          <line x1="272" y1="0" x2="258" y2="844"></line>
+        </g>
+
+        <!-- Primary Arterial Roads (OSM Amber/Cream) -->
+        <g stroke="#D97706" stroke-opacity="0.35" stroke-width="16" stroke-linecap="round">
+          <line x1="-10" y1="388" x2="400" y2="340"></line>
+          <line x1="196" y1="0" x2="182" y2="844"></line>
+        </g>
+        <g stroke="#FEF3C7" stroke-width="12" stroke-linecap="round">
+          <line x1="-10" y1="388" x2="400" y2="340"></line>
+          <line x1="196" y1="0" x2="182" y2="844"></line>
+        </g>
+
+        <!-- Street Name Labels -->
+        <text x="44" y="376" transform="rotate(-7 44 376)" fill="#475569" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="600">Market St</text>
+        <text x="194" y="510" transform="rotate(-89 194 510)" fill="#475569" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="600">4th Street</text>
+        <text x="38" y="280" fill="#166534" font-family="Instrument Sans, sans-serif" font-size="9" font-weight="600">Civic Plaza</text>
+        <text x="292" y="528" fill="#166534" font-family="Instrument Sans, sans-serif" font-size="9" font-weight="600">South Park</text>
+      </svg>
+
+      <!-- Operator's Own Location Marker (Center of Map) -->
+      <div class="absolute z-10 pointer-events-none flex flex-col items-center" style="left: 48.5%; top: 44%; transform: translate(-50%, -50%);" aria-label="Your current operator location">
+        <div id="marker-pulse" class="w-14 h-14 rounded-full bg-blue/25 responder-pulse flex items-center justify-center"></div>
+        <div class="w-9 h-9 rounded-full bg-blue text-on-primary border-2 border-surface shadow-lg flex items-center justify-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">navigation</span>
+        </div>
+        <span data-design-text-token="label-sm" class="mt-1 px-gutter-sm py-0.5 rounded-full bg-surface text-on-surface border border-outline-variant font-label text-label-sm shadow-sm">
+          You • Unit 14
+        </span>
+      </div>
+    </div>
+
+    <!-- Top Large On/Off Duty Toggle -->
+    <header class="relative z-20 px-page-margin pt-gutter-lg">
+      <div role="group" aria-label="Operator duty status" class="w-full rounded-lg bg-surface border border-outline-variant p-gutter-xs shadow-lg grid grid-cols-2 gap-gutter-xs">
+        <button id="btn-on-duty" type="button" aria-pressed="true" class="min-h-[56px] rounded bg-green text-on-severity-1 font-headline text-label-lg flex items-center justify-center gap-gutter-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-[0.98]">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-lg">On Duty</span>
+        </button>
+
+        <button id="btn-off-duty" type="button" aria-pressed="false" class="min-h-[56px] rounded bg-surface-container-low text-on-surface-variant font-headline text-label-lg flex items-center justify-center gap-gutter-sm hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-[0.98]">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">pause_circle</span>
+          <span data-design-text-token="label-lg">Off Duty</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Waiting State & Small Status Bar -->
+    <footer class="relative z-20 px-page-margin pb-gutter-xl flex flex-col gap-gutter-md">
+
+      <!-- Attribution & Recenter GPS Button -->
+      <div class="flex items-end justify-between gap-gutter-sm">
+        <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-surface/90 border border-outline-variant font-label text-label-sm text-on-surface-variant">
+          © OpenStreetMap
+        </span>
+
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Center on my location" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface text-on-surface border border-outline-variant shadow-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95 transition-transform duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[22px] text-blue" aria-hidden="true">my_location</span>
+        </button>
+      </div>
+
+      <!-- Waiting State & Operator Status Card -->
+      <!-- COMPONENT: card-elevated -->
+      <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="Operator status" class="w-full rounded-xl bg-surface border border-outline-variant p-gutter-lg shadow-lg flex flex-col gap-gutter-md">
+        <!-- Waiting State Text -->
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span id="waiting-icon" class="material-symbols-outlined text-[24px] text-blue shrink-0" aria-hidden="true">radar</span>
+            <h1 id="waiting-text" data-design-text-token="title-lg" class="font-headline text-title-lg text-on-surface">
+              Waiting for assignment
+            </h1>
+          </div>
+          <span id="availability-pill" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-green-container text-on-green-container shrink-0">
+            Available
+          </span>
+        </div>
+
+        <!-- Small Status Bar: Location sharing, Operator Name, Completed Count -->
+        <div class="rounded bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-xs">
+            <span id="sharing-icon" class="material-symbols-outlined text-[16px] text-blue shrink-0" aria-hidden="true">sensors</span>
+            <span id="sharing-text" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">
+              Sharing location every 3 seconds
+            </span>
+          </div>
+
+          <div class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+            <span data-design-text-token="label-md" class="font-headline text-label-md text-on-surface">
+              Alex Rivera
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant inline-flex items-center gap-1 tabular-nums">
+              <span class="material-symbols-outlined text-[16px] text-green" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+              4 completed today
+            </span>
+          </div>
+        </div>
+      </section>
+
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const btnOnDuty = document.getElementById('btn-on-duty');
+      const btnOffDuty = document.getElementById('btn-off-duty');
+      const waitingText = document.getElementById('waiting-text');
+      const waitingIcon = document.getElementById('waiting-icon');
+      const availabilityPill = document.getElementById('availability-pill');
+      const sharingText = document.getElementById('sharing-text');
+      const sharingIcon = document.getElementById('sharing-icon');
+      const markerPulse = document.getElementById('marker-pulse');
+
+      function setDuty(isOnDuty) {
+        btnOnDuty.setAttribute('aria-pressed', isOnDuty ? 'true' : 'false');
+        btnOffDuty.setAttribute('aria-pressed', isOnDuty ? 'false' : 'true');
+
+        if (isOnDuty) {
+          btnOnDuty.className = 'min-h-[56px] rounded bg-green text-on-severity-1 font-headline text-label-lg flex items-center justify-center gap-gutter-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-[0.98]';
+          btnOffDuty.className = 'min-h-[56px] rounded bg-surface-container-low text-on-surface-variant font-headline text-label-lg flex items-center justify-center gap-gutter-sm hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-[0.98]';
+          waitingText.textContent = 'Waiting for assignment';
+          waitingIcon.textContent = 'radar';
+          waitingIcon.className = 'material-symbols-outlined text-[24px] text-blue shrink-0';
+          availabilityPill.textContent = 'Available';
+          availabilityPill.className = 'font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-green-container text-on-green-container shrink-0';
+          sharingText.textContent = 'Sharing location every 3 seconds';
+          sharingIcon.className = 'material-symbols-outlined text-[16px] text-blue shrink-0';
+          markerPulse.hidden = false;
+        } else {
+          btnOnDuty.className = 'min-h-[56px] rounded bg-surface-container-low text-on-surface-variant font-headline text-label-lg flex items-center justify-center gap-gutter-sm hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-[0.98]';
+          btnOffDuty.className = 'min-h-[56px] rounded bg-surface-container-high text-on-surface font-headline text-label-lg flex items-center justify-center gap-gutter-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-[0.98]';
+          waitingText.textContent = 'You are off duty';
+          waitingIcon.textContent = 'do_not_disturb_on';
+          waitingIcon.className = 'material-symbols-outlined text-[24px] text-on-surface-variant shrink-0';
+          availabilityPill.textContent = 'Offline';
+          availabilityPill.className = 'font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high text-on-surface-variant shrink-0';
+          sharingText.textContent = 'Location sharing paused';
+          sharingIcon.className = 'material-symbols-outlined text-[16px] text-on-surface-variant shrink-0';
+          markerPulse.hidden = true;
+        }
+      }
+
+      btnOnDuty.addEventListener('click', function () { setDuty(true); });
+      btnOffDuty.addEventListener('click', function () { setDuty(false); });
+    })();
+  </script>
+
+
+</body></html>

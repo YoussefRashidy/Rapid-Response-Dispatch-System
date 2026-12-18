@@ -1,0 +1,434 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Emergency — ResQ Map</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F172A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#283044',
+        'on-primary-container': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F0F8',
+        'surface-container-high': '#E2E2E9',
+        'on-surface-variant': '#45464D',
+        'outline': '#76777D',
+        'outline-variant': '#E2E2E9',
+        'emergency-red': '#EF4444',
+        'emergency-action': '#DC2626',
+        'on-emergency-action': '#FFFFFF',
+        'emergency-container': '#FFEDEB',
+        'on-emergency-container': '#68000A',
+        'amber': '#F59E0B',
+        'amber-container': '#FFEEDE',
+        'on-amber-container': '#472A00',
+        'green': '#22C55E',
+        'green-container': '#C5FFC9',
+        'on-green-container': '#003915',
+        'blue': '#3B82F6',
+        'blue-container': '#EDF0FF',
+        'on-blue-container': '#002E6A',
+        'severity-1': '#22C55E',
+        'severity-1-container': '#DCFCE7',
+        'on-severity-1': '#003915',
+        'severity-2': '#84CC16',
+        'severity-2-container': '#ECFCCB',
+        'on-severity-2': '#1A2E05',
+        'severity-3': '#F59E0B',
+        'severity-3-container': '#FEF3C7',
+        'on-severity-3': '#472A00',
+        'severity-4': '#F97316',
+        'severity-4-container': '#FFEDD5',
+        'on-severity-4': '#431407',
+        'severity-5': '#EF4444',
+        'severity-5-container': '#FEE2E2',
+        'on-severity-5': '#420006',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes gpsPulse {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.45); opacity: 0.15; }
+    }
+    .gps-pulse {
+      animation: gpsPulse 2.4s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .gps-pulse { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-surface flex flex-col justify-between relative" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Map Viewport (OpenStreetMap-style vector canvas) -->
+    <section aria-label="Incident location map" class="relative w-full min-h-[340px] flex-1 bg-surface-container overflow-hidden select-none" id="map-container">
+      <!-- Vector OpenStreetMap-style street grid -->
+      <svg viewBox="0 0 390 360" class="w-full h-full min-h-[340px] object-cover block" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+        <!-- Base land -->
+        <rect width="390" height="360" fill="#F1F5F9"></rect>
+
+        <!-- Parks & Green Areas -->
+        <polygon points="18,22 112,22 104,98 12,92" fill="#DCFCE7"></polygon>
+        <polygon points="274,178 372,184 366,266 268,258" fill="#DCFCE7"></polygon>
+        <rect x="28" y="218" width="66" height="54" rx="8" fill="#DCFCE7"></rect>
+
+        <!-- Civic / Building Footprints -->
+        <rect x="128" y="34" width="46" height="32" rx="4" fill="#E2E8F0"></rect>
+        <rect x="184" y="38" width="54" height="28" rx="4" fill="#E2E8F0"></rect>
+        <rect x="126" y="106" width="52" height="44" rx="4" fill="#E2E8F0"></rect>
+        <rect x="206" y="110" width="48" height="38" rx="4" fill="#E2E8F0"></rect>
+        <rect x="282" y="42" width="68" height="48" rx="4" fill="#E2E8F0"></rect>
+        <rect x="122" y="198" width="60" height="44" rx="4" fill="#E2E8F0"></rect>
+        <rect x="204" y="200" width="44" height="42" rx="4" fill="#E2E8F0"></rect>
+        <rect x="34" y="122" width="58" height="40" rx="4" fill="#E2E8F0"></rect>
+
+        <!-- Secondary Streets (White with subtle casing) -->
+        <g stroke="#CBD5E1" stroke-width="10" stroke-linecap="round">
+          <line x1="0" y1="88" x2="390" y2="104"></line>
+          <line x1="0" y1="264" x2="390" y2="280"></line>
+          <line x1="114" y1="0" x2="96" y2="360"></line>
+          <line x1="264" y1="0" x2="250" y2="360"></line>
+        </g>
+        <g stroke="#FFFFFF" stroke-width="7" stroke-linecap="round">
+          <line x1="0" y1="88" x2="390" y2="104"></line>
+          <line x1="0" y1="264" x2="390" y2="280"></line>
+          <line x1="114" y1="0" x2="96" y2="360"></line>
+          <line x1="264" y1="0" x2="250" y2="360"></line>
+        </g>
+
+        <!-- Primary Arterial Roads (OSM Amber/Cream style) -->
+        <g stroke="#D97706" stroke-opacity="0.35" stroke-width="16" stroke-linecap="round">
+          <line x1="-10" y1="196" x2="400" y2="146"></line>
+          <line x1="192" y1="-10" x2="178" y2="370"></line>
+        </g>
+        <g stroke="#FEF3C7" stroke-width="12" stroke-linecap="round">
+          <line x1="-10" y1="196" x2="400" y2="146"></line>
+          <line x1="192" y1="-10" x2="178" y2="370"></line>
+        </g>
+
+        <!-- Street Name Labels -->
+        <text x="58" y="184" transform="rotate(-7 58 184)" fill="#475569" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="600">Market St</text>
+        <text x="276" y="156" transform="rotate(-7 276 156)" fill="#475569" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="600">Market St</text>
+        <text x="184" y="232" transform="rotate(-88 184 232)" fill="#475569" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="600">4th Street</text>
+        <text x="42" y="64" fill="#166534" font-family="Instrument Sans, sans-serif" font-size="9" font-weight="600">Civic Plaza</text>
+        <text x="292" y="224" fill="#166534" font-family="Instrument Sans, sans-serif" font-size="9" font-weight="600">South Park</text>
+      </svg>
+
+      <!-- Top Floating Brand & GPS Status Bar -->
+      <header class="absolute top-gutter-lg left-gutter-lg right-gutter-lg flex items-center justify-between gap-gutter-sm z-10 pointer-events-none">
+        <div class="pointer-events-auto inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-full bg-primary text-on-primary shadow-md">
+          <span class="material-symbols-outlined text-[18px] text-emergency-red" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">shield</span>
+          <span data-design-text-token="label-md" class="font-headline text-label-md text-on-primary">ResQ Map</span>
+        </div>
+
+        <div class="pointer-events-auto inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded-full bg-surface border border-outline-variant shadow-md">
+          <span class="w-2.5 h-2.5 rounded-full bg-green inline-block" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface">GPS Ready</span>
+        </div>
+      </header>
+
+      <!-- User's Current GPS Location Indicator (Blue dot + soft pulse ring) -->
+      <div id="gps-dot" class="absolute z-10 pointer-events-none" style="left: 48%; top: 48%; transform: translate(-50%, -50%);" aria-label="Your current GPS location">
+        <div class="w-10 h-10 rounded-full bg-blue/25 gps-pulse flex items-center justify-center"></div>
+        <div class="w-4 h-4 rounded-full bg-blue border-2 border-surface shadow-md absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"></div>
+      </div>
+
+      <!-- Draggable Emergency Pin -->
+      <div id="draggable-pin" role="slider" tabindex="0" aria-label="Incident location pin. Drag to adjust position." aria-valuetext="Market St &amp; 4th St" class="absolute z-20 cursor-grab active:cursor-grabbing flex flex-col items-center touch-none" style="left: 48%; top: 48%; transform: translate(-50%, -92%);">
+        <div class="px-gutter-sm py-gutter-xs rounded-full bg-primary text-on-primary shadow-md mb-gutter-xs flex items-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">drag_indicator</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-primary">Drag pin</span>
+        </div>
+        <div class="w-10 h-10 rounded-full bg-emergency-action text-on-emergency-action border-2 border-surface shadow-lg flex items-center justify-center">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">location_on</span>
+        </div>
+        <div class="w-2.5 h-1 rounded-full bg-primary/40 mt-0.5" aria-hidden="true"></div>
+      </div>
+
+      <!-- Map Attribution & Recenter GPS Button -->
+      <div class="absolute bottom-gutter-lg left-gutter-lg right-gutter-lg flex items-end justify-between z-10 pointer-events-none">
+        <span data-design-text-token="label-sm" class="pointer-events-auto px-gutter-sm py-gutter-xs rounded-sm bg-surface/90 border border-outline-variant font-label text-label-sm text-on-surface-variant">
+          © OpenStreetMap
+        </span>
+
+        <!-- COMPONENT: button-icon -->
+        <button id="recenter-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Recenter on current GPS location" class="pointer-events-auto inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface text-on-surface border border-outline-variant shadow-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95 transition-transform duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[22px] text-blue" aria-hidden="true">my_location</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Sheet Form -->
+    <main class="relative z-20 -mt-gutter-md rounded-t-xl bg-surface border-t border-outline-variant shadow-[0_-8px_24px_rgba(15,23,42,0.08)] px-page-margin pt-gutter-sm pb-gutter-lg flex flex-col gap-gutter-md">
+      <!-- Sheet Grabber -->
+      <div class="w-10 h-1 rounded-full bg-outline-variant mx-auto" aria-hidden="true"></div>
+
+      <!-- Sheet Header -->
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+          Report Emergency
+        </h1>
+        <span id="severity-badge" data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-severity-3-container text-on-severity-3 shrink-0">
+          Level 3 • Medium
+        </span>
+      </div>
+
+      <!-- Severity Selector (1 to 5, color coded green to red) -->
+      <fieldset class="flex flex-col gap-gutter-sm">
+        <legend data-design-text-token="label-md" class="font-label text-label-md text-on-surface mb-gutter-xs">
+          Severity level (1 Low – 5 Critical)
+        </legend>
+        <div class="grid grid-cols-5 gap-gutter-sm" role="radiogroup" aria-label="Emergency severity level">
+          <button type="button" data-severity="1" data-label="Level 1 • Low" data-badge-bg="bg-severity-1-container" data-badge-text="text-on-severity-1" aria-pressed="false" class="severity-btn min-h-[56px] rounded bg-severity-1-container text-on-severity-1 border border-severity-1/40 flex flex-col items-center justify-center gap-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-95">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg leading-none">1</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Low</span>
+          </button>
+
+          <button type="button" data-severity="2" data-label="Level 2 • Minor" data-badge-bg="bg-severity-2-container" data-badge-text="text-on-severity-2" aria-pressed="false" class="severity-btn min-h-[56px] rounded bg-severity-2-container text-on-severity-2 border border-severity-2/40 flex flex-col items-center justify-center gap-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-95">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg leading-none">2</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Minor</span>
+          </button>
+
+          <button type="button" data-severity="3" data-label="Level 3 • Medium" data-badge-bg="bg-severity-3-container" data-badge-text="text-on-severity-3" aria-pressed="true" class="severity-btn min-h-[56px] rounded bg-severity-3 text-on-severity-3 ring-2 ring-primary ring-offset-2 flex flex-col items-center justify-center gap-0.5 hover:opacity-95 focus-visible:outline-none transition-transform duration-state-change ease-state-change active:scale-95">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg leading-none">3</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Med</span>
+          </button>
+
+          <button type="button" data-severity="4" data-label="Level 4 • High" data-badge-bg="bg-severity-4-container" data-badge-text="text-on-severity-4" aria-pressed="false" class="severity-btn min-h-[56px] rounded bg-severity-4-container text-on-severity-4 border border-severity-4/40 flex flex-col items-center justify-center gap-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-95">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg leading-none">4</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">High</span>
+          </button>
+
+          <button type="button" data-severity="5" data-label="Level 5 • Critical" data-badge-bg="bg-severity-5-container" data-badge-text="text-on-severity-5" aria-pressed="false" class="severity-btn min-h-[56px] rounded bg-severity-5-container text-on-severity-5 border border-severity-5/40 flex flex-col items-center justify-center gap-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-transform duration-state-change ease-state-change active:scale-95">
+            <span data-design-text-token="title-lg" class="font-headline text-title-lg leading-none">5</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm leading-none">Crit</span>
+          </button>
+        </div>
+      </fieldset>
+
+      <!-- Short Description Text Box -->
+      <!-- COMPONENT: input-field-text -->
+      <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Short description</span>
+        <textarea id="incident-description" rows="2" placeholder="What is happening? (e.g., medical aid, road hazard, fire)" class="w-full rounded bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:bg-surface resize-none"></textarea>
+      </label>
+
+      <!-- Location Label -->
+      <div class="flex items-center justify-between gap-gutter-sm rounded bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="material-symbols-outlined text-[20px] text-blue shrink-0" aria-hidden="true">my_location</span>
+          <div class="flex flex-col">
+            <span id="location-label" data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Using current location</span>
+            <span id="location-coords" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">37.7749° N, 122.4194° W</span>
+          </div>
+        </div>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-blue-container text-on-blue-container shrink-0">
+          Live GPS
+        </span>
+      </div>
+
+      <!-- Large Red "Report Emergency" Button -->
+      <!-- COMPONENT: button-emergency -->
+      <button id="submit-emergency-btn" data-component-id="button-emergency" data-component-type="button" data-component-variant="destructive" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-xl py-gutter-md rounded bg-emergency-action text-on-emergency-action font-headline text-label-lg shadow-md hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emergency-action focus-visible:ring-offset-2 active:scale-[0.98] transition-transform duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">emergency_share</span>
+        <span data-design-text-token="label-lg">Report Emergency</span>
+      </button>
+
+      <!-- Inline Confirmation Feedback (Hidden by default) -->
+      <div id="submit-confirmation" hidden role="status" class="rounded bg-green-container text-on-green-container px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Emergency report sent. Dispatchers are reviewing your pin.</span>
+      </div>
+    </main>
+
+    <!-- Bottom Navigation: Report, My Reports -->
+    <nav aria-label="Primary navigation" class="bg-surface border-t border-outline-variant px-page-margin py-gutter-sm grid grid-cols-2 gap-gutter-sm">
+      <a href="#report" aria-current="page" class="min-h-[52px] rounded bg-primary text-on-primary flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">add_alert</span>
+        <span data-design-text-token="label-md" class="font-headline text-label-md">Report</span>
+      </a>
+
+      <a href="#my-reports" class="min-h-[52px] rounded bg-surface text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assignment</span>
+        <span data-design-text-token="label-md" class="font-headline text-label-md">My Reports</span>
+      </a>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const severityBtns = document.querySelectorAll('.severity-btn');
+      const severityBadge = document.getElementById('severity-badge');
+
+      const activeClasses = {
+        '1': ['bg-severity-1', 'text-on-severity-1', 'ring-2', 'ring-primary', 'ring-offset-2'],
+        '2': ['bg-severity-2', 'text-on-severity-2', 'ring-2', 'ring-primary', 'ring-offset-2'],
+        '3': ['bg-severity-3', 'text-on-severity-3', 'ring-2', 'ring-primary', 'ring-offset-2'],
+        '4': ['bg-severity-4', 'text-on-severity-4', 'ring-2', 'ring-primary', 'ring-offset-2'],
+        '5': ['bg-severity-5', 'text-on-severity-5', 'ring-2', 'ring-primary', 'ring-offset-2']
+      };
+
+      const idleClasses = {
+        '1': ['bg-severity-1-container', 'text-on-severity-1', 'border', 'border-severity-1/40'],
+        '2': ['bg-severity-2-container', 'text-on-severity-2', 'border', 'border-severity-2/40'],
+        '3': ['bg-severity-3-container', 'text-on-severity-3', 'border', 'border-severity-3/40'],
+        '4': ['bg-severity-4-container', 'text-on-severity-4', 'border', 'border-severity-4/40'],
+        '5': ['bg-severity-5-container', 'text-on-severity-5', 'border', 'border-severity-5/40']
+      };
+
+      severityBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const level = btn.getAttribute('data-severity');
+          severityBtns.forEach(function (other) {
+            const otherLevel = other.getAttribute('data-severity');
+            other.setAttribute('aria-pressed', 'false');
+            other.classList.remove.apply(other.classList, activeClasses[otherLevel]);
+            other.classList.add.apply(other.classList, idleClasses[otherLevel]);
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.classList.remove.apply(btn.classList, idleClasses[level]);
+          btn.classList.add.apply(btn.classList, activeClasses[level]);
+
+          severityBadge.textContent = btn.getAttribute('data-label');
+          severityBadge.className = 'font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full ' +
+            btn.getAttribute('data-badge-bg') + ' ' + btn.getAttribute('data-badge-text');
+        });
+      });
+
+      // Draggable pin interaction
+      const mapContainer = document.getElementById('map-container');
+      const pin = document.getElementById('draggable-pin');
+      const recenterBtn = document.getElementById('recenter-btn');
+      const locationLabel = document.getElementById('location-label');
+      const locationCoords = document.getElementById('location-coords');
+
+      let dragging = false;
+
+      function updatePinPosition(clientX, clientY) {
+        const rect = mapContainer.getBoundingClientRect();
+        const xPct = Math.max(10, Math.min(90, ((clientX - rect.left) / rect.width) * 100));
+        const yPct = Math.max(22, Math.min(82, ((clientY - rect.top) / rect.height) * 100));
+        pin.style.left = xPct.toFixed(1) + '%';
+        pin.style.top = yPct.toFixed(1) + '%';
+
+        const lat = (37.7749 + (48 - yPct) * 0.0002).toFixed(4);
+        const lng = (122.4194 + (48 - xPct) * 0.0002).toFixed(4);
+        locationLabel.textContent = 'Custom pin location';
+        locationCoords.textContent = lat + '° N, ' + lng + '° W';
+      }
+
+      pin.addEventListener('pointerdown', function (e) {
+        dragging = true;
+        pin.setPointerCapture(e.pointerId);
+      });
+
+      pin.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        updatePinPosition(e.clientX, e.clientY);
+      });
+
+      pin.addEventListener('pointerup', function (e) {
+        dragging = false;
+        try { pin.releasePointerCapture(e.pointerId); } catch (err) {}
+      });
+
+      recenterBtn.addEventListener('click', function () {
+        pin.style.left = '48%';
+        pin.style.top = '48%';
+        locationLabel.textContent = 'Using current location';
+        locationCoords.textContent = '37.7749° N, 122.4194° W';
+      });
+
+      // Submit feedback
+      const submitBtn = document.getElementById('submit-emergency-btn');
+      const confirmation = document.getElementById('submit-confirmation');
+      submitBtn.addEventListener('click', function () {
+        confirmation.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

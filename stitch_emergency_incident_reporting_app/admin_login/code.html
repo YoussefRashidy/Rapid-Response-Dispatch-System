@@ -1,0 +1,227 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — Rapid Response Dispatch</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F172A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#283044',
+        'on-primary-container': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F0F8',
+        'surface-container-high': '#E2E2E9',
+        'on-surface-variant': '#45464D',
+        'outline': '#76777D',
+        'outline-variant': '#E2E2E9',
+        'emergency-red': '#EF4444',
+        'emergency-action': '#DC2626',
+        'on-emergency-action': '#FFFFFF',
+        'emergency-container': '#FFEDEB',
+        'on-emergency-container': '#68000A',
+        'amber': '#F59E0B',
+        'amber-container': '#FFEEDE',
+        'on-amber-container': '#472A00',
+        'green': '#22C55E',
+        'green-container': '#C5FFC9',
+        'on-green-container': '#003915',
+        'blue': '#3B82F6',
+        'blue-container': '#EDF0FF',
+        'on-blue-container': '#002E6A',
+        'severity-1': '#22C55E',
+        'severity-1-container': '#DCFCE7',
+        'on-severity-1': '#003915',
+        'severity-2': '#84CC16',
+        'severity-2-container': '#ECFCCB',
+        'on-severity-2': '#1A2E05',
+        'severity-3': '#F59E0B',
+        'severity-3-container': '#FEF3C7',
+        'on-severity-3': '#472A00',
+        'severity-4': '#F97316',
+        'severity-4-container': '#FFEDD5',
+        'on-severity-4': '#431407',
+        'severity-5': '#EF4444',
+        'severity-5-container': '#FEE2E2',
+        'on-severity-5': '#420006',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body antialiased">
+
+  <div class="min-h-[1024px] w-full px-gutter-xl py-section flex flex-col items-center justify-center gap-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Brand Header -->
+    <header class="flex flex-col items-center text-center gap-gutter-sm">
+      <div class="w-16 h-16 rounded-md bg-primary text-on-primary shadow-md flex items-center justify-center">
+        <span class="material-symbols-outlined text-[32px] text-emergency-red" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">emergency</span>
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">
+          Rapid Response Dispatch
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+          Administrator Console • Alexandria Sector
+        </p>
+      </div>
+    </header>
+
+    <!-- Centered Login Card -->
+    <main class="w-full max-w-[420px] rounded-xl bg-surface border border-outline-variant p-gutter-xl shadow-lg flex flex-col gap-gutter-lg">
+
+      <div class="flex flex-col gap-gutter-xs">
+        <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+          Admin Sign In
+        </h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+          Sign in with your dispatcher credentials to open the live map.
+        </p>
+      </div>
+
+      <form id="admin-login-form" class="flex flex-col gap-gutter-lg" novalidate>
+
+        <!-- Email -->
+        <!-- COMPONENT: input-field-icon -->
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Admin Email</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">mail</span>
+            <input type="email" inputmode="email" autocomplete="email" placeholder="admin@rapidresponse.gov" class="w-full min-h-[48px] rounded bg-surface-container-low border border-outline-variant pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:bg-surface">
+          </div>
+        </label>
+
+        <!-- Password -->
+        <!-- COMPONENT: input-field-password -->
+        <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Password</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute left-gutter-md pointer-events-none" aria-hidden="true">lock</span>
+            <input id="admin-password" type="password" autocomplete="current-password" placeholder="Enter your password" class="w-full min-h-[48px] rounded bg-surface-container-low border border-outline-variant pl-10 pr-12 py-gutter-sm font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:bg-surface">
+            <button id="toggle-admin-pw" type="button" aria-label="Show password" class="absolute right-gutter-xs inline-flex items-center justify-center w-10 h-10 rounded-full text-on-surface-variant hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              <span id="toggle-admin-pw-icon" class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </label>
+
+        <!-- Primary Sign-In Button -->
+        <!-- COMPONENT: button-primary -->
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[52px] px-gutter-xl py-gutter-md rounded bg-primary text-on-primary font-headline text-label-lg shadow-sm hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98] transition-transform duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+          <span data-design-text-token="label-lg">Sign In to Dispatch</span>
+        </button>
+
+      </form>
+
+      <div id="admin-login-status" hidden role="status" class="rounded bg-blue-container text-on-blue-container px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">verified_user</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Signed in. Opening Alexandria Dispatch Console...</span>
+      </div>
+
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      const pwInput = document.getElementById('admin-password');
+      const toggleBtn = document.getElementById('toggle-admin-pw');
+      const toggleIcon = document.getElementById('toggle-admin-pw-icon');
+      const form = document.getElementById('admin-login-form');
+      const status = document.getElementById('admin-login-status');
+
+      toggleBtn.addEventListener('click', function () {
+        const isPw = pwInput.type === 'password';
+        pwInput.type = isPw ? 'text' : 'password';
+        toggleIcon.textContent = isPw ? 'visibility_off' : 'visibility';
+        toggleBtn.setAttribute('aria-label', isPw ? 'Hide password' : 'Show password');
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        status.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

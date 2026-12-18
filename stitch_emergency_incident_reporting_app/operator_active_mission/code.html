@@ -1,0 +1,338 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Operator Active Mission — Rapid Response</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F172A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#283044',
+        'on-primary-container': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F0F8',
+        'surface-container-high': '#E2E2E9',
+        'on-surface-variant': '#45464D',
+        'outline': '#76777D',
+        'outline-variant': '#E2E2E9',
+        'emergency-red': '#EF4444',
+        'emergency-action': '#DC2626',
+        'on-emergency-action': '#FFFFFF',
+        'emergency-container': '#FFEDEB',
+        'on-emergency-container': '#68000A',
+        'amber': '#F59E0B',
+        'amber-container': '#FFEEDE',
+        'on-amber-container': '#472A00',
+        'green': '#22C55E',
+        'green-container': '#C5FFC9',
+        'on-green-container': '#003915',
+        'blue': '#3B82F6',
+        'blue-container': '#EDF0FF',
+        'on-blue-container': '#002E6A',
+        'severity-1': '#22C55E',
+        'severity-1-container': '#DCFCE7',
+        'on-severity-1': '#003915',
+        'severity-2': '#84CC16',
+        'severity-2-container': '#ECFCCB',
+        'on-severity-2': '#1A2E05',
+        'severity-3': '#F59E0B',
+        'severity-3-container': '#FEF3C7',
+        'on-severity-3': '#472A00',
+        'severity-4': '#F97316',
+        'severity-4-container': '#FFEDD5',
+        'on-severity-4': '#431407',
+        'severity-5': '#EF4444',
+        'severity-5-container': '#FEE2E2',
+        'on-severity-5': '#420006',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes responderPulse {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(1.4); opacity: 0.12; }
+    }
+    .responder-pulse {
+      animation: responderPulse 2.4s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .responder-pulse { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto relative flex flex-col justify-between overflow-hidden bg-surface-container" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Full-Screen OpenStreetMap-Style Map Layer -->
+    <div class="absolute inset-0 z-0 select-none" aria-label="Active mission route map">
+      <svg viewBox="0 0 390 844" class="w-full h-full object-cover block" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
+        <!-- Base Land -->
+        <rect width="390" height="844" fill="#F1F5F9"></rect>
+
+        <!-- Parks & Green Areas -->
+        <polygon points="18,320 116,326 108,430 14,422" fill="#DCFCE7"></polygon>
+        <polygon points="278,510 374,516 368,622 272,614" fill="#DCFCE7"></polygon>
+        <rect x="26" y="640" width="76" height="68" rx="8" fill="#DCFCE7"></rect>
+
+        <!-- City Building Footprints -->
+        <rect x="134" y="328" width="52" height="36" rx="4" fill="#E2E8F0"></rect>
+        <rect x="206" y="332" width="56" height="34" rx="4" fill="#E2E8F0"></rect>
+        <rect x="284" y="328" width="70" height="44" rx="4" fill="#E2E8F0"></rect>
+        <rect x="132" y="424" width="48" height="42" rx="4" fill="#E2E8F0"></rect>
+        <rect x="206" y="428" width="52" height="40" rx="4" fill="#E2E8F0"></rect>
+        <rect x="24" y="486" width="66" height="48" rx="4" fill="#E2E8F0"></rect>
+        <rect x="128" y="532" width="54" height="46" rx="4" fill="#E2E8F0"></rect>
+        <rect x="202" y="536" width="48" height="44" rx="4" fill="#E2E8F0"></rect>
+        <rect x="134" y="636" width="58" height="44" rx="4" fill="#E2E8F0"></rect>
+        <rect x="210" y="640" width="50" height="40" rx="4" fill="#E2E8F0"></rect>
+
+        <!-- Secondary Streets -->
+        <g stroke="#CBD5E1" stroke-width="11" stroke-linecap="round">
+          <line x1="0" y1="396" x2="390" y2="412"></line>
+          <line x1="0" y1="504" x2="390" y2="520"></line>
+          <line x1="0" y1="612" x2="390" y2="628"></line>
+          <line x1="112" y1="0" x2="98" y2="844"></line>
+          <line x1="272" y1="0" x2="258" y2="844"></line>
+        </g>
+        <g stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round">
+          <line x1="0" y1="396" x2="390" y2="412"></line>
+          <line x1="0" y1="504" x2="390" y2="520"></line>
+          <line x1="0" y1="612" x2="390" y2="628"></line>
+          <line x1="112" y1="0" x2="98" y2="844"></line>
+          <line x1="272" y1="0" x2="258" y2="844"></line>
+        </g>
+
+        <!-- Primary Arterial Roads (OSM Amber/Cream) -->
+        <g stroke="#D97706" stroke-opacity="0.35" stroke-width="16" stroke-linecap="round">
+          <line x1="-10" y1="458" x2="400" y2="410"></line>
+          <line x1="196" y1="0" x2="182" y2="844"></line>
+        </g>
+        <g stroke="#FEF3C7" stroke-width="12" stroke-linecap="round">
+          <line x1="-10" y1="458" x2="400" y2="410"></line>
+          <line x1="196" y1="0" x2="182" y2="844"></line>
+        </g>
+
+        <!-- Street Name Labels -->
+        <text x="46" y="446" transform="rotate(-7 46 446)" fill="#475569" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="600">Market St</text>
+        <text x="194" y="576" transform="rotate(-89 194 576)" fill="#475569" font-family="Instrument Sans, sans-serif" font-size="10" font-weight="600">4th Street</text>
+        <text x="36" y="378" fill="#166534" font-family="Instrument Sans, sans-serif" font-size="9" font-weight="600">Civic Plaza</text>
+        <text x="294" y="568" fill="#166534" font-family="Instrument Sans, sans-serif" font-size="9" font-weight="600">South Park</text>
+
+        <!-- Blue Route Line Between Operator Marker and Incident Pin -->
+        <!-- Outer casing for contrast -->
+        <path d="M 102 652 L 105 512 L 187 516 L 190 434 L 274 424" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"></path>
+        <!-- Active Blue Route -->
+        <path d="M 102 652 L 105 512 L 187 516 L 190 434 L 274 424" fill="none" stroke="#3B82F6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+
+      <!-- Operator's Marker (Blue responder marker at route start: ~26% x, ~77% y) -->
+      <div class="absolute z-10 pointer-events-none flex flex-col items-center" style="left: 26.2%; top: 77.2%; transform: translate(-50%, -50%);" aria-label="Your current operator position">
+        <div class="w-12 h-12 rounded-full bg-blue/25 responder-pulse flex items-center justify-center"></div>
+        <div class="w-8 h-8 rounded-full bg-blue text-on-primary border-2 border-surface shadow-lg flex items-center justify-center absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+          <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">navigation</span>
+        </div>
+        <span data-design-text-token="label-sm" class="mt-1 px-gutter-sm py-0.5 rounded-full bg-surface text-on-surface border border-outline-variant font-label text-label-sm shadow-sm">
+          You
+        </span>
+      </div>
+
+      <!-- Incident Pin (Red emergency marker at route end: ~70.2% x, ~50.2% y) -->
+      <div class="absolute z-10 pointer-events-none flex flex-col items-center" style="left: 70.2%; top: 50.2%; transform: translate(-50%, -88%);" aria-label="Incident location pin">
+        <div class="w-10 h-10 rounded-full bg-emergency-action text-on-emergency-action border-2 border-surface shadow-lg flex items-center justify-center">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">location_on</span>
+        </div>
+        <div class="w-2.5 h-1 rounded-full bg-primary/40 mt-0.5" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <!-- Top Overlay: Pushed "New assignment" Banner + Incident Card -->
+    <header class="relative z-20 px-page-margin pt-gutter-lg flex flex-col gap-gutter-sm">
+
+      <!-- Pushed "New assignment" Banner -->
+      <div id="new-assignment-banner" role="status" class="w-full rounded-md bg-blue-container text-on-blue-container border border-blue/30 px-gutter-md py-gutter-sm shadow-lg flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue shrink-0" aria-hidden="true"></span>
+          <span class="material-symbols-outlined text-[18px] text-on-blue-container shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">notifications_active</span>
+          <span data-design-text-token="label-md" class="font-headline text-label-md text-on-blue-container">New assignment</span>
+        </div>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface text-on-blue-container border border-outline-variant shrink-0">
+          Auto-assigned
+        </span>
+      </div>
+
+      <!-- Top Incident Card -->
+      <!-- COMPONENT: card-elevated -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full rounded-lg bg-surface border border-outline-variant p-gutter-lg shadow-lg flex flex-col gap-gutter-md">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-severity-5-container text-on-severity-5 inline-flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-severity-5 inline-block" aria-hidden="true"></span>
+            Level 5 • Critical
+          </span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">
+            #R-4092
+          </span>
+        </header>
+
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface text-pretty">
+          Multi-vehicle collision blocking two lanes at Market St &amp; 4th St.
+        </p>
+
+        <!-- Distance & ETA Metrics -->
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+          <div class="flex items-center gap-gutter-sm rounded bg-surface-container-low px-gutter-md py-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-blue shrink-0" aria-hidden="true">route</span>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Distance</span>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface tabular-nums">1.4 km</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm rounded bg-surface-container-low px-gutter-md py-gutter-sm">
+            <span class="material-symbols-outlined text-[20px] text-blue shrink-0" aria-hidden="true">schedule</span>
+            <div class="flex flex-col">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">ETA</span>
+              <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface tabular-nums">4 min</span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+    </header>
+
+    <!-- Bottom Action Dock -->
+    <footer class="relative z-20 px-page-margin pb-gutter-xl flex flex-col gap-gutter-md">
+
+      <!-- Attribution & Recenter Map Button -->
+      <div class="flex items-end justify-between gap-gutter-sm">
+        <span data-design-text-token="label-sm" class="px-gutter-sm py-gutter-xs rounded-sm bg-surface/90 border border-outline-variant font-label text-label-sm text-on-surface-variant">
+          © OpenStreetMap
+        </span>
+
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Center route on map" class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-surface text-on-surface border border-outline-variant shadow-md hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary active:scale-95 transition-transform duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[22px] text-blue" aria-hidden="true">my_location</span>
+        </button>
+      </div>
+
+      <!-- Single Large Action Button: "Mark Arrived" -> "Mark Resolved" -->
+      <!-- COMPONENT: button-primary -->
+      <button id="mission-action-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-xl py-gutter-md rounded bg-primary text-on-primary font-headline text-label-lg shadow-lg hover:bg-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98] transition-transform duration-state-change ease-state-change">
+        <span id="mission-action-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">where_to_vote</span>
+        <span id="mission-action-label" data-design-text-token="label-lg">Mark Arrived</span>
+      </button>
+
+      <!-- Inline Resolved Confirmation (Hidden until resolved) -->
+      <div id="mission-resolved-banner" hidden role="status" class="rounded bg-green-container text-on-green-container px-gutter-md py-gutter-sm flex items-center justify-center gap-gutter-sm shadow-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+        <span data-design-text-token="label-md" class="font-label text-label-md">Incident #R-4092 marked resolved. You are available.</span>
+      </div>
+
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      let stage = 'en_route'; // 'en_route' -> 'arrived' -> 'resolved'
+      const actionBtn = document.getElementById('mission-action-btn');
+      const actionIcon = document.getElementById('mission-action-icon');
+      const actionLabel = document.getElementById('mission-action-label');
+      const resolvedBanner = document.getElementById('mission-resolved-banner');
+
+      actionBtn.addEventListener('click', function () {
+        if (stage === 'en_route') {
+          stage = 'arrived';
+          actionLabel.textContent = 'Mark Resolved';
+          actionIcon.textContent = 'task_alt';
+          actionBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-xl py-gutter-md rounded bg-green text-on-severity-1 font-headline text-label-lg shadow-lg hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 active:scale-[0.98] transition-transform duration-state-change ease-state-change';
+        } else if (stage === 'arrived') {
+          stage = 'resolved';
+          actionBtn.disabled = true;
+          actionLabel.textContent = 'Resolved';
+          actionBtn.className = 'w-full inline-flex items-center justify-center gap-gutter-sm min-h-[56px] px-gutter-xl py-gutter-md rounded bg-surface-container-high text-on-surface-variant font-headline text-label-lg opacity-80 cursor-not-allowed';
+          resolvedBanner.hidden = false;
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Reports — Rapid Response</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F172A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#283044',
+        'on-primary-container': '#FFFFFF',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F0F8',
+        'surface-container-high': '#E2E2E9',
+        'on-surface-variant': '#45464D',
+        'outline': '#76777D',
+        'outline-variant': '#E2E2E9',
+        'emergency-red': '#EF4444',
+        'emergency-action': '#DC2626',
+        'on-emergency-action': '#FFFFFF',
+        'emergency-container': '#FFEDEB',
+        'on-emergency-container': '#68000A',
+        'amber': '#F59E0B',
+        'amber-container': '#FFEEDE',
+        'on-amber-container': '#472A00',
+        'green': '#22C55E',
+        'green-container': '#C5FFC9',
+        'on-green-container': '#003915',
+        'blue': '#3B82F6',
+        'blue-container': '#EDF0FF',
+        'on-blue-container': '#002E6A',
+        'severity-1': '#22C55E',
+        'severity-1-container': '#DCFCE7',
+        'on-severity-1': '#003915',
+        'severity-2': '#84CC16',
+        'severity-2-container': '#ECFCCB',
+        'on-severity-2': '#1A2E05',
+        'severity-3': '#F59E0B',
+        'severity-3-container': '#FEF3C7',
+        'on-severity-3': '#472A00',
+        'severity-4': '#F97316',
+        'severity-4-container': '#FFEDD5',
+        'on-severity-4': '#431407',
+        'severity-5': '#EF4444',
+        'severity-5-container': '#FEE2E2',
+        'on-severity-5': '#420006',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Red Hat Text"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] w-full max-w-[430px] mx-auto bg-surface flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Header -->
+    <header class="bg-surface border-b border-outline-variant px-page-margin py-gutter-lg flex items-center justify-between gap-gutter-sm">
+      <div class="flex flex-col">
+        <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+          My Reports
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">
+          Track active &amp; past emergency reports
+        </p>
+      </div>
+      <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-surface-container text-on-surface-variant tabular-nums shrink-0">
+        4 reports
+      </span>
+    </header>
+
+    <!-- Reports List -->
+    <main class="flex-1 p-page-margin flex flex-col gap-gutter-md">
+
+      <!-- Card 1: Assigned -->
+      <!-- COMPONENT: card-interactive -->
+      <a href="#incident-r4092" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full rounded-md bg-surface border border-outline-variant p-gutter-lg shadow-sm hover:bg-surface-container-low transition-colors duration-state-change ease-state-change flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-blue-container text-on-blue-container inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-blue inline-block" aria-hidden="true"></span>
+              Assigned
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-severity-5-container text-on-severity-5">
+              Level 5 • Critical
+            </span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">#R-4092</span>
+        </header>
+
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+          Multi-vehicle collision blocking two lanes at Market St &amp; 4th St.
+        </p>
+
+        <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">
+            12:11 PM • ETA 4 min
+          </span>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </footer>
+      </a>
+
+      <!-- Card 2: Waiting -->
+      <!-- COMPONENT: card-interactive -->
+      <a href="#incident-r4089" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full rounded-md bg-surface border border-outline-variant p-gutter-lg shadow-sm hover:bg-surface-container-low transition-colors duration-state-change ease-state-change flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-amber-container text-on-amber-container inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-amber inline-block" aria-hidden="true"></span>
+              Waiting
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-severity-3-container text-on-severity-3">
+              Level 3 • Medium
+            </span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">#R-4089</span>
+        </header>
+
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+          Fallen tree branch blocking sidewalk near Civic Plaza.
+        </p>
+
+        <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">
+            11:57 AM • Seeking unit
+          </span>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </footer>
+      </a>
+
+      <!-- Card 3: Arrived -->
+      <!-- COMPONENT: card-interactive -->
+      <a href="#incident-r4085" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full rounded-md bg-surface border border-outline-variant p-gutter-lg shadow-sm hover:bg-surface-container-low transition-colors duration-state-change ease-state-change flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-blue-container text-on-blue-container inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">where_to_vote</span>
+              Arrived
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-severity-4-container text-on-severity-4">
+              Level 4 • High
+            </span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">#R-4085</span>
+        </header>
+
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+          Gas odor reported outside 410 Howard St entrance.
+        </p>
+
+        <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">
+            11:32 AM • Unit 08 on scene
+          </span>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </footer>
+      </a>
+
+      <!-- Card 4: Resolved -->
+      <!-- COMPONENT: card-interactive -->
+      <a href="#incident-r4071" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="w-full rounded-md bg-surface border border-outline-variant p-gutter-lg shadow-sm hover:bg-surface-container-low transition-colors duration-state-change ease-state-change flex flex-col gap-gutter-sm">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-green-container text-on-green-container inline-flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-green inline-block" aria-hidden="true"></span>
+              Resolved
+            </span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-severity-2-container text-on-severity-2">
+              Level 2 • Minor
+            </span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">#R-4071</span>
+        </header>
+
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">
+          Streetlight outage at 4th St &amp; Mission St crosswalk.
+        </p>
+
+        <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-outline-variant">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant tabular-nums">
+            Yesterday, 8:15 PM
+          </span>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </footer>
+      </a>
+
+    </main>
+
+    <!-- Bottom Navigation: Report, My Reports (Shared Shell) -->
+    <nav aria-label="Primary navigation" class="bg-surface border-t border-outline-variant px-page-margin py-gutter-sm grid grid-cols-2 gap-gutter-sm">
+      <a href="#report" class="min-h-[52px] rounded bg-surface text-on-surface-variant hover:bg-surface-container-low flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add_alert</span>
+        <span data-design-text-token="label-md" class="font-headline text-label-md">Report</span>
+      </a>
+
+      <a href="#my-reports" aria-current="page" class="min-h-[52px] rounded bg-primary text-on-primary flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">assignment</span>
+        <span data-design-text-token="label-md" class="font-headline text-label-md">My Reports</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+
+</body></html>
