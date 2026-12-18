@@ -110,6 +110,12 @@ public class IncidentDao {
                 .findFirst();
     }
 
+    // Everything that is not resolved yet, oldest first
+    public List<Incident> findActive() {
+        return jdbc.query(SELECT_INCIDENT + "WHERE i.status IN ('pending', 'assigned', 'arrived') "
+                + "ORDER BY i.created_at, i.id", incidentRowMapper);
+    }
+
     // Newest first. Uses the index MySQL creates for the reporter_id foreign key
     public List<Incident> findByReporter(long reporterId) {
         return jdbc.query(SELECT_INCIDENT + "WHERE i.reporter_id = ? ORDER BY i.created_at DESC, i.id DESC",

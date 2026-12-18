@@ -19,9 +19,18 @@
 --                            1,000 calls, generated operators 1..1000
 --   perf_time_location_updates  the write in update_location()     V10__operator_lifecycle_procedures.sql
 --                            10,000 updates by primary key
+--   perf_time_feed_first     DashboardDao.findFeed, first page (51 rows, as the app asks for)
+--                            100 calls
+--   perf_time_feed_older     DashboardDao.findFeed, pages 1 to 29 days back
+--                            100 calls
+--   perf_time_response_time  DashboardDao.findResponseTime, last 24 hours
+--                            100 calls
+--   perf_time_lifecycle      one incident from report to resolve, the write cost of the
+--                            four lifecycle time indexes. 2,000 incidents
 --
 -- "Without index" is measured in two ways:
---   * Our own indexes (idx_current_locations_box, idx_incidents_status) are
+--   * Our own indexes (idx_current_locations_box, idx_incidents_status and the
+--     four lifecycle time indexes from V12) are
 --     dropped by run_timing.ps1 and added back afterwards, so the real query or
 --     procedure runs unchanged.
 --   * Indexes a foreign key depends on can't be dropped while the foreign key
@@ -46,6 +55,10 @@ DROP PROCEDURE IF EXISTS perf_time_pending_pick;
 DROP PROCEDURE IF EXISTS perf_time_my_incidents;
 DROP PROCEDURE IF EXISTS perf_time_active_duty;
 DROP PROCEDURE IF EXISTS perf_time_location_updates;
+DROP PROCEDURE IF EXISTS perf_time_feed_first;
+DROP PROCEDURE IF EXISTS perf_time_feed_older;
+DROP PROCEDURE IF EXISTS perf_time_response_time;
+DROP PROCEDURE IF EXISTS perf_time_lifecycle;
 
 DELIMITER $$
 
@@ -200,6 +213,125 @@ BEGIN
             longitude   = longitude + (RAND(o_calls * 5) - 0.5) * 0.0004,
             recorded_at = NOW(3)
         WHERE operator_id = v_id;
+        SET o_calls = o_calls + 1;
+    END WHILE;
+    SET o_ms = TIMESTAMPDIFF(MICROSECOND, v_t0, NOW(6)) / 1000;
+    ROLLBACK;
+END$$
+
+-- The newest page of the admin event feed.
+CREATE PROCEDURE perf_time_feed_first(OUT o_ms DOUBLE, OUT o_calls INT)
+BEGIN
+    DECLARE v_rows INT;
+    DECLARE v_oldest DATETIME(3);
+    DECLARE v_t0 DATETIME(6);
+
+    SET o_calls = 0;
+    SET v_t0 = NOW(6);
+    WHILE o_calls < 100 DO
+        SELECT COUNT(*), MIN(event_at) INTO v_rows, v_oldest FROM (
+            SELECT e.type_rank, e.event_at, i.id, i.severity, i.status, i.latitude, i.longitude, o.callsign
+            FROM (SELECT * FROM (
+                  (SELECT id AS incident_id, created_at AS event_at, 0 AS type_rank FROM incidents
+                   WHERE created_at IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 51)
+                  UNION ALL
+                  (SELECT id AS incident_id, assigned_at AS event_at, 1 AS type_rank FROM incidents
+                   WHERE assigned_at IS NOT NULL ORDER BY assigned_at DESC, id DESC LIMIT 51)
+                  UNION ALL
+                  (SELECT id AS incident_id, arrived_at AS event_at, 2 AS type_rank FROM incidents
+                   WHERE arrived_at IS NOT NULL ORDER BY arrived_at DESC, id DESC LIMIT 51)
+                  UNION ALL
+                  (SELECT id AS incident_id, resolved_at AS event_at, 3 AS type_rank FROM incidents
+                   WHERE resolved_at IS NOT NULL ORDER BY resolved_at DESC, id DESC LIMIT 51)) AS merged
+                  ORDER BY event_at DESC, incident_id DESC, type_rank DESC LIMIT 51) AS e
+            JOIN incidents i ON i.id = e.incident_id
+            LEFT JOIN operators o ON o.user_id = i.operator_id
+            ORDER BY e.event_at DESC, e.incident_id DESC, e.type_rank DESC
+        ) AS page;
+        SET o_calls = o_calls + 1;
+    END WHILE;
+    SET o_ms = TIMESTAMPDIFF(MICROSECOND, v_t0, NOW(6)) / 1000;
+END$$
+
+-- "Load older" at 100 different points in the last 30 days of history.
+CREATE PROCEDURE perf_time_feed_older(OUT o_ms DOUBLE, OUT o_calls INT)
+BEGIN
+    DECLARE v_rows INT;
+    DECLARE v_oldest DATETIME(3);
+    DECLARE v_before DATETIME(3);
+    DECLARE v_t0 DATETIME(6);
+
+    SET o_calls = 0;
+    SET v_t0 = NOW(6);
+    WHILE o_calls < 100 DO
+        SET v_before = NOW(3) - INTERVAL (1440 + FLOOR(RAND(o_calls * 11) * 40320)) MINUTE;
+        SELECT COUNT(*), MIN(event_at) INTO v_rows, v_oldest FROM (
+            SELECT e.type_rank, e.event_at, i.id, i.severity, i.status, i.latitude, i.longitude, o.callsign
+            FROM (SELECT * FROM (
+                  (SELECT id AS incident_id, created_at AS event_at, 0 AS type_rank FROM incidents
+                   WHERE created_at <= v_before AND (created_at < v_before OR id < 0) ORDER BY created_at DESC, id DESC LIMIT 51)
+                  UNION ALL
+                  (SELECT id AS incident_id, assigned_at AS event_at, 1 AS type_rank FROM incidents
+                   WHERE assigned_at <= v_before AND (assigned_at < v_before OR id < 0) ORDER BY assigned_at DESC, id DESC LIMIT 51)
+                  UNION ALL
+                  (SELECT id AS incident_id, arrived_at AS event_at, 2 AS type_rank FROM incidents
+                   WHERE arrived_at <= v_before AND (arrived_at < v_before OR id < 0) ORDER BY arrived_at DESC, id DESC LIMIT 51)
+                  UNION ALL
+                  (SELECT id AS incident_id, resolved_at AS event_at, 3 AS type_rank FROM incidents
+                   WHERE resolved_at <= v_before AND (resolved_at < v_before OR id < 0) ORDER BY resolved_at DESC, id DESC LIMIT 51)) AS merged
+                  ORDER BY event_at DESC, incident_id DESC, type_rank DESC LIMIT 51) AS e
+            JOIN incidents i ON i.id = e.incident_id
+            LEFT JOIN operators o ON o.user_id = i.operator_id
+            ORDER BY e.event_at DESC, e.incident_id DESC, e.type_rank DESC
+        ) AS page;
+        SET o_calls = o_calls + 1;
+    END WHILE;
+    SET o_ms = TIMESTAMPDIFF(MICROSECOND, v_t0, NOW(6)) / 1000;
+END$$
+
+-- Average, minimum and maximum response time of the last 24 hours.
+CREATE PROCEDURE perf_time_response_time(OUT o_ms DOUBLE, OUT o_calls INT)
+BEGIN
+    DECLARE v_avg, v_min, v_max DOUBLE;
+    DECLARE v_arrived INT;
+    DECLARE v_t0 DATETIME(6);
+
+    SET o_calls = 0;
+    SET v_t0 = NOW(6);
+    WHILE o_calls < 100 DO
+        SELECT AVG(response_seconds), MIN(response_seconds), MAX(response_seconds), COUNT(*)
+        INTO v_avg, v_min, v_max, v_arrived
+        FROM v_response_times
+        WHERE arrived_at >= NOW(3) - INTERVAL 24 HOUR AND arrived_at < NOW(3);
+        SET o_calls = o_calls + 1;
+    END WHILE;
+    SET o_ms = TIMESTAMPDIFF(MICROSECOND, v_t0, NOW(6)) / 1000;
+END$$
+
+-- Reports, assigns, arrives and resolves 2,000 incidents one at a time, so one call is one whole
+-- incident. Each one gets its own operator: reusing one operator would pile up deleted entries
+-- for the same key in uq_incidents_active_operator and hide the cost being measured.
+-- One transaction, rolled back, for the same reasons as perf_time_location_updates.
+CREATE PROCEDURE perf_time_lifecycle(OUT o_ms DOUBLE, OUT o_calls INT)
+BEGIN
+    DECLARE v_reporter, v_operator, v_id BIGINT;
+    DECLARE v_t0 DATETIME(6);
+
+    SELECT MIN(id) INTO v_reporter FROM users WHERE email LIKE 'perf\_citizen\_%@perf.local';
+    SET v_operator = 0;
+
+    SET o_calls = 0;
+    START TRANSACTION;
+    SET v_t0 = NOW(6);
+    WHILE o_calls < 2000 DO
+        SELECT user_id INTO v_operator FROM operators
+        WHERE user_id > v_operator AND status = 'available' ORDER BY user_id LIMIT 1;
+        INSERT INTO incidents (reporter_id, severity, latitude, longitude, description)
+        VALUES (v_reporter, 3, 31.200000, 29.910000, 'Timing run');
+        SET v_id = LAST_INSERT_ID();
+        UPDATE incidents SET operator_id = v_operator, status = 'assigned', assigned_at = NOW(3) WHERE id = v_id;
+        UPDATE incidents SET status = 'arrived', arrived_at = NOW(3) WHERE id = v_id;
+        UPDATE incidents SET status = 'resolved', resolved_at = NOW(3) WHERE id = v_id;
         SET o_calls = o_calls + 1;
     END WHILE;
     SET o_ms = TIMESTAMPDIFF(MICROSECOND, v_t0, NOW(6)) / 1000;

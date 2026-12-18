@@ -8,6 +8,7 @@ and writes a Markdown report you can commit next to it.
 |---|---|---|---|
 | `run_strategy_benchmark.ps1` | Which nearest-operator search to use: full scan, B-tree box or SPATIAL box | `strategy_results.md` | entry 7 |
 | `run_timing.ps1` | How much each index on a hot query helps, and what it costs on writes | `results.md` | entry 12 |
+| `run_timing.ps1 -Group feed` | The same for the admin event feed and its four time indexes (V12) | `feed_results.md` | entry 29 |
 
 ## Before you run
 
@@ -34,6 +35,7 @@ Useful options:
 | Option | Script | Meaning |
 |---|---|---|
 | `-Port 3307` | both | another server port |
+| `-Group feed` | timing | measure the admin feed only, about a minute; the Phase 1 report is left alone |
 | `-Rounds 5` | both | more rounds, steadier medians (default 3) |
 | `-Sizes 1000,10000` | strategy | skip the 100k fleet; about a minute instead of several |
 | `-Database name` | both | use another scratch database name |

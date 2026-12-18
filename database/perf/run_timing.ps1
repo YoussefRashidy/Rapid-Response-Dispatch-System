@@ -10,12 +10,18 @@
     5. For each round, times every hot query with the indexes and without them,
        alternating which goes first, and keeps the median per query.
     6. Captures EXPLAIN ANALYZE for each query with and without its index.
-    7. Prints the table and writes everything to database/perf/results.md.
+    7. Prints the table and writes everything to the group's report.
+
+    -Group chooses what to measure:
+      dispatch (default)  the Phase 1 queries and indexes         -> results.md, over 10 minutes
+      feed                the admin dashboard and the V12 indexes -> feed_results.md, about a minute
 
     Defaults match docker-compose.yml (root/root on 127.0.0.1:3306).
 
 .EXAMPLE
     .\database\perf\run_timing.ps1
+.EXAMPLE
+    .\database\perf\run_timing.ps1 -Group feed
 .EXAMPLE
     .\database\perf\run_timing.ps1 -User me -Password secret -Port 3307 -Rounds 5
 #>
@@ -27,6 +33,8 @@ param(
     [string]$Password = "root",
     [string]$Database = "dispatch_perf",
     [int]   $Rounds   = 3,
+    [ValidateSet("dispatch", "feed")]
+    [string]$Group    = "dispatch",
     [switch]$Docker
 )
 
@@ -39,7 +47,7 @@ if ($Database -eq "dispatch") {
 $perfDir      = $PSScriptRoot
 $repoRoot     = (Resolve-Path (Join-Path $perfDir "..\..")).Path
 $migrationDir = Join-Path $repoRoot "server\src\main\resources\db\migration"
-$resultsFile  = Join-Path $perfDir "results.md"
+$resultsFile  = Join-Path $perfDir $(if ($Group -eq "feed") { "feed_results.md" } else { "results.md" })
 
 # --- Locate mysql or Docker Compose mysql ------------------------------------
 $useDocker = [bool]$Docker
@@ -114,11 +122,15 @@ function Get-Median {
     return ($sorted[$mid - 1] + $sorted[$mid]) / 2
 }
 
-# Our own indexes: dropped for "without" and added back with the same definition as V1.
+# Our own indexes: dropped for "without" and added back with the same definition as V1 and V12.
 $ownIndexes = @(
-    @{ Table = "current_locations"; Name = "idx_current_locations_box"; Columns = "latitude, longitude, recorded_at" },
-    @{ Table = "incidents";         Name = "idx_incidents_status";      Columns = "status" }
-)
+    @{ Table = "current_locations"; Name = "idx_current_locations_box"; Columns = "latitude, longitude, recorded_at"; Group = "dispatch" },
+    @{ Table = "incidents";         Name = "idx_incidents_status";      Columns = "status"; Group = "dispatch" },
+    @{ Table = "incidents";         Name = "idx_incidents_created_at";  Columns = "created_at"; Group = "feed" },
+    @{ Table = "incidents";         Name = "idx_incidents_assigned_at"; Columns = "assigned_at"; Group = "feed" },
+    @{ Table = "incidents";         Name = "idx_incidents_arrived_at";  Columns = "arrived_at"; Group = "feed" },
+    @{ Table = "incidents";         Name = "idx_incidents_resolved_at"; Columns = "resolved_at"; Group = "feed" }
+) | Where-Object { $_.Group -eq $Group }
 
 function Remove-OwnIndexes {
     foreach ($ix in $ownIndexes) { Invoke-Sql "ALTER TABLE $($ix.Table) DROP INDEX $($ix.Name)" | Out-Null }
@@ -138,9 +150,17 @@ $queries = @(
        With = "CALL perf_time_my_incidents(TRUE, @ms, @n)";   Without = "CALL perf_time_my_incidents(FALSE, @ms, @n)" },
     @{ Key = "duty";       Label = "Active duty session (by operator)";       Index = "uq_duty_sessions_one_open";
        With = "CALL perf_time_active_duty(TRUE, @ms, @n)";    Without = "CALL perf_time_active_duty(FALSE, @ms, @n)" },
-    @{ Key = "updates";    Label = "Location update (write cost)";            Index = "idx_current_locations_box";
-       With = "CALL perf_time_location_updates(@ms, @n)";     Without = "CALL perf_time_location_updates(@ms, @n)" }
-)
+    @{ Key = "updates";    Label = "Location update (write cost)";            Index = "idx_current_locations_box"; Write = $true;
+       With = "CALL perf_time_location_updates(@ms, @n)";     Without = "CALL perf_time_location_updates(@ms, @n)" },
+    @{ Key = "feedFirst";  Label = "Event feed, newest page";                 Index = "idx_incidents_*_at"; Group = "feed";
+       With = "CALL perf_time_feed_first(@ms, @n)";           Without = "CALL perf_time_feed_first(@ms, @n)" },
+    @{ Key = "feedOlder";  Label = "Event feed, older page";                  Index = "idx_incidents_*_at"; Group = "feed";
+       With = "CALL perf_time_feed_older(@ms, @n)";           Without = "CALL perf_time_feed_older(@ms, @n)" },
+    @{ Key = "response";   Label = "Response time, last 24 hours";            Index = "idx_incidents_arrived_at"; Group = "feed";
+       With = "CALL perf_time_response_time(@ms, @n)";        Without = "CALL perf_time_response_time(@ms, @n)" },
+    @{ Key = "lifecycle";  Label = "One incident from report to resolve (write cost)"; Index = "idx_incidents_*_at"; Group = "feed"; Write = $true;
+       With = "CALL perf_time_lifecycle(@ms, @n)";            Without = "CALL perf_time_lifecycle(@ms, @n)" }
+) | Where-Object { $(if ($_.Group) { $_.Group } else { "dispatch" }) -eq $Group }
 
 function Measure-All {
     param([string]$Config)
@@ -174,7 +194,7 @@ Invoke-SqlFile (Join-Path $perfDir "timing.sql")
 
 foreach ($ix in $ownIndexes) {
     $exists = Invoke-Sql "SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = '$($ix.Table)' AND index_name = '$($ix.Name)'"
-    if ([int]$exists -eq 0) { throw "Index $($ix.Name) is missing from $($ix.Table). Is V1__schema.sql up to date?" }
+    if ([int]$exists -eq 0) { throw "Index $($ix.Name) is missing from $($ix.Table). Are the migrations up to date?" }
 }
 
 # --- 5. Measure ---------------------------------------------------------------
@@ -230,6 +250,55 @@ LIMIT 1
         Sql = "EXPLAIN ANALYZE SELECT * FROM duty_sessions {HINT} WHERE operator_id = @operator AND ended_at IS NULL ORDER BY started_at DESC LIMIT 1"
         Hint = "IGNORE INDEX (uq_duty_sessions_one_open)" }
 }
+if ($Group -eq "feed") {
+    $explains = [ordered]@{
+        "Event feed, newest page" = @{
+            Sql = @"
+EXPLAIN ANALYZE
+SELECT e.type_rank, e.event_at, i.id, i.severity, i.status, i.latitude, i.longitude, o.callsign
+FROM (SELECT * FROM (
+      (SELECT id AS incident_id, created_at AS event_at, 0 AS type_rank FROM incidents
+       WHERE created_at IS NOT NULL ORDER BY created_at DESC, id DESC LIMIT 51)
+      UNION ALL
+      (SELECT id AS incident_id, assigned_at AS event_at, 1 AS type_rank FROM incidents
+       WHERE assigned_at IS NOT NULL ORDER BY assigned_at DESC, id DESC LIMIT 51)
+      UNION ALL
+      (SELECT id AS incident_id, arrived_at AS event_at, 2 AS type_rank FROM incidents
+       WHERE arrived_at IS NOT NULL ORDER BY arrived_at DESC, id DESC LIMIT 51)
+      UNION ALL
+      (SELECT id AS incident_id, resolved_at AS event_at, 3 AS type_rank FROM incidents
+       WHERE resolved_at IS NOT NULL ORDER BY resolved_at DESC, id DESC LIMIT 51)) AS merged
+      ORDER BY event_at DESC, incident_id DESC, type_rank DESC LIMIT 51) AS e
+JOIN incidents i ON i.id = e.incident_id
+LEFT JOIN operators o ON o.user_id = i.operator_id
+ORDER BY e.event_at DESC, e.incident_id DESC, e.type_rank DESC
+"@; Hint = $null }
+        "Event feed, page from 15 days ago" = @{
+            Sql = @"
+EXPLAIN ANALYZE
+SELECT e.type_rank, e.event_at, i.id, i.severity, i.status, i.latitude, i.longitude, o.callsign
+FROM (SELECT * FROM (
+      (SELECT id AS incident_id, created_at AS event_at, 0 AS type_rank FROM incidents
+       WHERE created_at <= (NOW(3) - INTERVAL 15 DAY) AND (created_at < (NOW(3) - INTERVAL 15 DAY) OR id < 0) ORDER BY created_at DESC, id DESC LIMIT 51)
+      UNION ALL
+      (SELECT id AS incident_id, assigned_at AS event_at, 1 AS type_rank FROM incidents
+       WHERE assigned_at <= (NOW(3) - INTERVAL 15 DAY) AND (assigned_at < (NOW(3) - INTERVAL 15 DAY) OR id < 0) ORDER BY assigned_at DESC, id DESC LIMIT 51)
+      UNION ALL
+      (SELECT id AS incident_id, arrived_at AS event_at, 2 AS type_rank FROM incidents
+       WHERE arrived_at <= (NOW(3) - INTERVAL 15 DAY) AND (arrived_at < (NOW(3) - INTERVAL 15 DAY) OR id < 0) ORDER BY arrived_at DESC, id DESC LIMIT 51)
+      UNION ALL
+      (SELECT id AS incident_id, resolved_at AS event_at, 3 AS type_rank FROM incidents
+       WHERE resolved_at <= (NOW(3) - INTERVAL 15 DAY) AND (resolved_at < (NOW(3) - INTERVAL 15 DAY) OR id < 0) ORDER BY resolved_at DESC, id DESC LIMIT 51)) AS merged
+      ORDER BY event_at DESC, incident_id DESC, type_rank DESC LIMIT 51) AS e
+JOIN incidents i ON i.id = e.incident_id
+LEFT JOIN operators o ON o.user_id = i.operator_id
+ORDER BY e.event_at DESC, e.incident_id DESC, e.type_rank DESC
+"@; Hint = $null }
+        "Response time, last 24 hours" = @{
+            Sql = "EXPLAIN ANALYZE SELECT AVG(response_seconds), MIN(response_seconds), MAX(response_seconds), COUNT(*) FROM v_response_times WHERE arrived_at >= NOW(3) - INTERVAL 24 HOUR AND arrived_at < NOW(3)"
+            Hint = $null }
+    }
+}
 
 function Get-Explains {
     param([string]$Config)
@@ -264,7 +333,7 @@ foreach ($q in $queries) {
         Calls          = $calls
         "With (ms)"    = [Math]::Round($withMs, 3)
         "Without (ms)" = [Math]::Round($withoutMs, 3)
-        "Ratio"        = $(if ($q.Key -eq "updates") { "{0:N2}x cost" -f ($withMs / $withoutMs) }
+        "Ratio"        = $(if ($q.Write) { "{0:N2}x cost" -f ($withMs / $withoutMs) }
                            else { "{0:N1}x faster" -f ($withoutMs / $withMs) })
     }
 }
@@ -279,7 +348,7 @@ $dirty     = if (& git -C $repoRoot status --porcelain 2>$null) { " (with uncomm
 $md = New-Object System.Text.StringBuilder
 [void]$md.AppendLine("# Hot-query timings")
 [void]$md.AppendLine("")
-[void]$md.AppendLine("Generated by ``database/perf/run_timing.ps1``. Don't edit by hand: rerun the script.")
+[void]$md.AppendLine("Generated by ``database/perf/run_timing.ps1 -Group $Group``. Don't edit by hand: rerun the script.")
 [void]$md.AppendLine("")
 [void]$md.AppendLine("| Setting | Value |")
 [void]$md.AppendLine("|---|---|")

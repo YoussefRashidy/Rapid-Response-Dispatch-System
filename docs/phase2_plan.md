@@ -12,7 +12,7 @@ This file splits our Phase 2 work into branches and lists the decisions behind e
 | # | Branch | What it delivers | Needs | Status |
 |:-:|---|---|---|---|
 | 1 | `feat/p2-api-foundation` | Operator sign-up, priority values, UTC times, CORS, tracking and active-mission data | – | Done |
-| 2 | `feat/p2-admin-api` | Active incidents, statistics and event feed | 1 | Not started |
+| 2 | `feat/p2-admin-api` | Active incidents, statistics and event feed | 1 | Done |
 | 3 | `feat/p2-realtime` | WebSocket server and live messages | 1 | Not started |
 | 4 | `feat/p2-routing` | OSRM, route and ETA endpoint | 1 | Not started |
 | 5 | `feat/p2-admin-web` | Admin login and live dashboard | 1, 2, 3 | Not started |
@@ -135,12 +135,12 @@ Everyone must recreate their local database after this merge, because `V5` chang
 ### 2. `feat/p2-admin-api`
 Decisions: B5–B8, A1
 
-- [ ] Add `V12__admin_stats_views.sql`
-- [ ] Write the statistics queries: the last 24 hours by default, with optional `from` and `to` so a load test can be measured alone
-- [ ] Count only the part of each mission and duty session that falls inside the chosen window
-- [ ] Write the feed query: four event types, newest first, with a cursor that does not skip or repeat events with the same time
-- [ ] Check the feed and statistics queries with `EXPLAIN ANALYZE` on generated data, and add an index only if the numbers justify it
-- [ ] Update `run_checks.ps1`, the README, Swagger and Postman
+- [x] Add `V12__admin_dashboard.sql`
+- [x] Write the statistics queries: the last 24 hours by default, with optional `from` and `to` so a load test can be measured alone
+- [x] Count only the part of each mission and duty session that falls inside the chosen window
+- [x] Write the feed query: four event types, newest first, with a cursor that does not skip or repeat events with the same time
+- [x] Check the feed and statistics queries with `EXPLAIN ANALYZE` on generated data, and add an index only if the numbers justify it
+- [x] Update `run_checks.ps1`, the README, Swagger and Postman
 
 **Done when**
 - Hand-calculated results on a small data set match the API.

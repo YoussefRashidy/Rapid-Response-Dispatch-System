@@ -11,8 +11,6 @@ import java.math.BigDecimal;
 import java.sql.CallableStatement;
 import java.sql.Types;
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 
@@ -108,7 +106,7 @@ public class OperatorDao {
                           AND resolved_at >= :since
                         """)
                 .param("id", operatorId)
-                .param("since", LocalDateTime.ofInstant(since, ZoneOffset.UTC))
+                .param("since", DbTime.param(since))
                 .query(Integer.class)
                 .single();
     }

@@ -53,6 +53,7 @@ Flyway is disabled in `application.properties`, so run the SQL files in `server/
 9. `V9__operator_lifecycle_schema_edit.sql`
 10. `V10__operator_lifecycle_procedures.sql`
 11. `V11__register_operator.sql`
+12. `V12__admin_dashboard.sql`
 
 `V1` drops and recreates the `dispatch` database, so running the list again also resets your data. Do that after pulling a change to any of these files.
 
