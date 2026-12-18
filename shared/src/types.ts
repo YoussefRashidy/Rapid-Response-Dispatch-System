@@ -89,6 +89,29 @@ export interface FeedEvent {
   operatorCallsign: string | null;
 }
 
+/** The way from the unit to the incident. */
+export interface Route {
+  incidentId: number;
+  distanceMeters: number;
+  etaSeconds: number;
+  approximate: boolean; // a straight line, because no street route was available
+  line: { type: 'LineString'; coordinates: [number, number][] }; // [longitude, latitude]
+}
+
+export interface NewAccount {
+  fullName: string;
+  email: string;
+  password: string;
+  role: Exclude<Role, 'ADMIN'>;
+}
+
+export interface NewReport {
+  latitude: number;
+  longitude: number;
+  severity: Severity;
+  description: string;
+}
+
 export interface FeedPage {
   events: FeedEvent[];
   nextCursor: string | null;

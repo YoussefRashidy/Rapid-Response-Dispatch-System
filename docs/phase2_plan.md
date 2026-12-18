@@ -16,7 +16,7 @@ This file splits our Phase 2 work into branches and lists the decisions behind e
 | 3 | `feat/p2-realtime` | WebSocket server and live messages | 1 | Done |
 | 4 | `feat/p2-routing` | OSRM, route and ETA endpoint | 1 | Done |
 | 5 | `feat/p2-admin-web` | Admin login and live dashboard | 1, 2, 3 | Done |
-| 6 | `feat/p2-mobile-citizen` | App setup, login and sign-up, citizen screens | 1, 3, 4, 5 | Not started |
+| 6 | `feat/p2-mobile-citizen` | App setup, login and sign-up, citizen screens | 1, 3, 4, 5 | Done |
 | 7 | `feat/p2-mobile-operator` | Duty, background location and mission screens | 6 | Not started |
 
 Working rules:
@@ -200,12 +200,12 @@ Design: `admin_login`, `admin_dispatch_dashboard`
 Decisions: G1–G5, A5, A6
 Design: `rapid_response_login_sign_up`, `citizen_report_home`, `citizen_my_reports`, `citizen_incident_status`
 
-- [ ] Set up Expo, an Android development build and navigation by role
-- [ ] Build login and sign-up. Add the full name field, which the design is missing but the server requires
-- [ ] Store the token securely, and return to login when it expires
-- [ ] Build the report screen: GPS, draggable pin, severity and description
-- [ ] Build My Reports
-- [ ] Build the status screen: timeline, live operator position and ETA
+- [x] Set up Expo, an Android development build and navigation by role
+- [x] Build login and sign-up. Add the full name field, which the design is missing but the server requires
+- [x] Store the token securely, and return to login when it expires
+- [x] Build the report screen: GPS, draggable pin, severity and description
+- [x] Build My Reports
+- [x] Build the status screen: timeline, live operator position and ETA
 
 **Done when**
 - A report sent from a real phone appears on the dashboard.

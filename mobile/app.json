@@ -1,0 +1,71 @@
+{
+  "expo": {
+    "name": "Rapid Response",
+    "slug": "rapid-response-dispatch",
+    "scheme": "rapidresponse",
+    "version": "1.0.0",
+    "platforms": [
+      "android"
+    ],
+    "orientation": "portrait",
+    "backgroundColor": "#F8FAFC",
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.team.dispatch",
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0F172A"
+      },
+      "permissions": [
+        "android.permission.ACCESS_LOCAL_NETWORK"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/adaptive-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#0F172A"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Your location is used to place the incident pin.",
+          "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "../node_modules/@expo-google-fonts/red-hat-text/600SemiBold/RedHatText_600SemiBold.ttf",
+            "../node_modules/@expo-google-fonts/red-hat-text/700Bold/RedHatText_700Bold.ttf",
+            "../node_modules/@expo-google-fonts/instrument-sans/400Regular/InstrumentSans_400Regular.ttf",
+            "../node_modules/@expo-google-fonts/instrument-sans/500Medium/InstrumentSans_500Medium.ttf",
+            "../node_modules/@expo-google-fonts/instrument-sans/600SemiBold/InstrumentSans_600SemiBold.ttf",
+            "../node_modules/@expo-google-fonts/spline-sans-mono/500Medium/SplineSansMono_500Medium.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true,
+            "buildArchs": [
+              "arm64-v8a",
+              "x86_64"
+            ]
+          }
+        }
+      ],
+      "@maplibre/maplibre-react-native",
+      "./plugins/withShortNativePaths"
+    ]
+  }
+}

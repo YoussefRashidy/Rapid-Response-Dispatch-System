@@ -1,9 +1,10 @@
 import {
   FEED_EVENT_TYPES,
+  isOlder,
+  isOutdated,
   type FeedEvent,
   type FeedPage,
   type Incident,
-  type IncidentStatus,
   type LiveMessage,
   type Stats,
   type Unit,
@@ -30,8 +31,6 @@ export const emptyState: DashboardState = {
   feedLimit: LIVE_FEED_LIMIT,
 };
 
-const STATUS_ORDER: Record<IncidentStatus, number> = { pending: 0, assigned: 1, arrived: 2, resolved: 3 };
-
 export function loadedState(incidents: Incident[], units: Unit[], stats: Stats, feed: FeedPage): DashboardState {
   return {
     ...emptyState,
@@ -54,9 +53,7 @@ export function applyMessages(state: DashboardState, messages: readonly LiveMess
     if (message.type === 'incident.updated') {
       const incident = message.data;
       incidents ??= new Map(state.incidents);
-      const known = incidents.get(incident.id);
-      // An incident only moves forward, so a lower status is an old message
-      if (known && STATUS_ORDER[incident.status] < STATUS_ORDER[known.status]) continue;
+      if (isOutdated(incident, incidents.get(incident.id))) continue;
       if (incident.status === 'resolved') incidents.delete(incident.id);
       else incidents.set(incident.id, incident);
       changed.set(incident.id, incident);
@@ -151,8 +148,4 @@ function newestFirst(a: FeedEvent, b: FeedEvent): number {
 /** Same format as FeedCursor.java. */
 function cursorAfter(event: FeedEvent): string {
   return `${Date.parse(event.at)}-${event.incidentId}-${FEED_EVENT_TYPES.indexOf(event.type)}`;
-}
-
-function isOlder(time: string, than: string | null): boolean {
-  return than !== null && Date.parse(time) < Date.parse(than);
 }

@@ -63,3 +63,7 @@ docker-compose.override.yml
 # ---------- Node (admin-web/, shared/) ----------
 node_modules/
 dist/
+/mobile/android/
+/mobile/ios/
+.expo/
+expo-env.d.ts
