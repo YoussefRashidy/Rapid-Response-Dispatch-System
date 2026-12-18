@@ -100,7 +100,11 @@ The app must reach the server over the network. During development it finds the 
 
 If the screen turns black in the emulator when the map opens, start the emulator with hardware graphics: `emulator -avd <name> -gpu host`.
 
-Citizens can sign up in the app, or use `citizen1@example.com`. `mobile/android/` is generated from `mobile/app.json`, so do not edit or commit it.
+Citizens can sign up in the app, or use `citizen1@example.com`. Operators can sign up too, or use `operator1@dispatch.local`. Demo operators may already have a mission; a new operator starts off duty.
+
+An operator must allow the location to go on duty, and notifications to hear about missions while the screen is off. The app then keeps sharing the location in the background and shows an "On duty" notification. If sharing stops on a real phone, turn off battery saving for this app.
+
+`mobile/android/` is generated from `mobile/app.json`, so do not edit or commit it.
 
 ### Step 6: Run integrity proofs and concurrency tests
 

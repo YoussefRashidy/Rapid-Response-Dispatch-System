@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createApi, type Api, type Session } from '@dispatch/shared';
+import { duty } from './operator';
 import { addressFromDevServer, parseServerAddress } from './serverAddress';
 
 const SESSION_KEY = 'session';
@@ -52,6 +53,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback((reason?: string) => {
+    duty.stop();
     token.current = null;
     SecureStore.deleteItemAsync(SESSION_KEY).catch((error) => console.warn('Could not delete the session', error));
     setNotice(reason ?? null);

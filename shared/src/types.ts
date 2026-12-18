@@ -46,6 +46,16 @@ export interface Unit {
   lastRecordedAt: string | null;
 }
 
+/** What an operator sees about their own unit. */
+export interface MyUnit extends Unit {
+  completedToday: number;
+}
+
+export interface Place {
+  latitude: number;
+  longitude: number;
+}
+
 export interface UnitPosition {
   operatorId: number;
   latitude: number;
@@ -105,9 +115,7 @@ export interface NewAccount {
   role: Exclude<Role, 'ADMIN'>;
 }
 
-export interface NewReport {
-  latitude: number;
-  longitude: number;
+export interface NewReport extends Place {
   severity: Severity;
   description: string;
 }

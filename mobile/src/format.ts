@@ -8,10 +8,11 @@ export function clock(at: string, now = new Date()): string {
   return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`;
 }
 
-export function eta(route: Pick<Route, 'etaSeconds' | 'approximate'>): string {
-  const minutes = Math.ceil(route.etaSeconds / 60);
-  return `ETA: ${route.approximate ? 'about ' : ''}${Math.max(1, minutes)} min`;
+export function minutes(route: Pick<Route, 'etaSeconds' | 'approximate'>): string {
+  return `${route.approximate ? 'about ' : ''}${Math.max(1, Math.ceil(route.etaSeconds / 60))} min`;
 }
+
+export const eta = (route: Pick<Route, 'etaSeconds' | 'approximate'>) => `ETA: ${minutes(route)}`;
 
 export function distance(meters: number): string {
   return meters < 1000 ? `${Math.round(meters / 10) * 10} m` : `${(meters / 1000).toFixed(1)} km`;

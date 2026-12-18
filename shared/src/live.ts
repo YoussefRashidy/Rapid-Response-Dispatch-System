@@ -19,6 +19,8 @@ export interface LiveOptions {
 }
 
 export interface LiveConnection {
+  /** Reconnects now if the wait is over. Android stops timers while the app is in the background. */
+  wake(): void;
   /** Drops the current connection and tries again, with the usual growing wait. */
   retry(): void;
   close(): void;
@@ -31,6 +33,7 @@ export function connectLive(options: LiveOptions): LiveConnection {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let silence: ReturnType<typeof setTimeout> | undefined;
   let attempts = 0;
+  let openAt = 0; // when the next attempt is due
   let closed = false;
 
   function open() {
@@ -66,6 +69,7 @@ export function connectLive(options: LiveOptions): LiveConnection {
     options.onDisconnected();
     // The random part keeps hundreds of clients from returning in the same moment after a restart
     const wait = Math.min(LONGEST_WAIT_MS, FIRST_WAIT_MS * 2 ** attempts++) * (0.75 + Math.random() / 2);
+    openAt = Date.now() + wait;
     timer = setTimeout(open, wait);
   }
 
@@ -84,6 +88,11 @@ export function connectLive(options: LiveOptions): LiveConnection {
 
   open();
   return {
+    wake() {
+      if (closed || socket || Date.now() < openAt) return;
+      clearTimeout(timer);
+      open();
+    },
     retry: drop,
     close() {
       closed = true;

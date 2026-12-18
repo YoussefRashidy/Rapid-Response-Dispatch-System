@@ -58,11 +58,13 @@ interface ButtonProps {
   label: string;
   icon?: IconName;
   emergency?: boolean;
+  light?: boolean;
   busy?: boolean;
   onPress(): void;
 }
 
-export function Button({ label, icon, emergency, busy = false, onPress }: ButtonProps) {
+export function Button({ label, icon, emergency, light, busy = false, onPress }: ButtonProps) {
+  const color = light ? colors.navy : '#FFFFFF';
   return (
     <Pressable
       accessibilityRole="button"
@@ -72,12 +74,13 @@ export function Button({ label, icon, emergency, busy = false, onPress }: Button
       style={({ pressed }) => [
         styles.button,
         { backgroundColor: emergency ? colors.emergency : pressed ? colors.navyLight : colors.navy },
+        light && styles.light,
         pressed && styles.pressed,
         busy && styles.busy,
       ]}
     >
-      {busy ? <ActivityIndicator color="#FFFFFF" /> : icon && <Icon name={icon} size={22} color="#FFFFFF" />}
-      <Text type="button" color="#FFFFFF">{label}</Text>
+      {busy ? <ActivityIndicator color={color} /> : icon && <Icon name={icon} size={22} color={color} />}
+      <Text type="button" color={color}>{label}</Text>
     </Pressable>
   );
 }
@@ -157,6 +160,7 @@ export function Message({ kind, children }: { kind: 'error' | 'warning'; childre
 
 const styles = StyleSheet.create({
   button: { minHeight: 54, paddingHorizontal: 24, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  light: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   pressed: { transform: [{ scale: 0.98 }] },
   busy: { opacity: 0.7 },
   iconButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
