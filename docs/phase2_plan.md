@@ -14,7 +14,7 @@ This file splits our Phase 2 work into branches and lists the decisions behind e
 | 1 | `feat/p2-api-foundation` | Operator sign-up, priority values, UTC times, CORS, tracking and active-mission data | – | Done |
 | 2 | `feat/p2-admin-api` | Active incidents, statistics and event feed | 1 | Done |
 | 3 | `feat/p2-realtime` | WebSocket server and live messages | 1 | Done |
-| 4 | `feat/p2-routing` | OSRM, route and ETA endpoint | 1 | Not started |
+| 4 | `feat/p2-routing` | OSRM, route and ETA endpoint | 1 | Done |
 | 5 | `feat/p2-admin-web` | Admin login and live dashboard | 1, 2, 3 | Not started |
 | 6 | `feat/p2-mobile-citizen` | App setup, login and sign-up, citizen screens | 1, 3, 4, 5 | Not started |
 | 7 | `feat/p2-mobile-operator` | Duty, background location and mission screens | 6 | Not started |
@@ -91,7 +91,7 @@ Agree on any change here before coding it, because the apps and the load-test sc
 | `GET /api/admin/incidents/active` | New. Pending, assigned and arrived incidents | 2 |
 | `GET /api/admin/stats` | New. Live counts, response time, incidents per hour and both utilization values | 2 |
 | `GET /api/admin/feed?limit=50&before=<cursor>` | New. Newest first | 2 |
-| `GET /api/incidents/{id}/route` | New. Route line, distance, ETA and an `approximate` flag. Same access rule as `GET /api/incidents/{id}` | 4 |
+| `GET /api/incidents/{id}/route` | New. Route line, distance, ETA and an `approximate` flag, or `409` when no unit is on the way. Same access rule as `GET /api/incidents/{id}`. Details: [routing.md](routing.md) | 4 |
 
 `GET /api/admin/operators` already returns all units with their last position, so it stays as it is. `POST /api/admin/operators` (promotion) also stays, but no screen uses it.
 
@@ -168,11 +168,11 @@ Decisions: L1–L7
 ### 4. `feat/p2-routing`
 Decisions: A5, A6
 
-- [ ] Add OSRM to `docker-compose.yml`, with a script that downloads and prepares the Egypt map data
-- [ ] Keep the map data out of git
-- [ ] Add the route endpoint, with a short timeout and the straight-line fallback
-- [ ] Add `V13__routing_config.sql` with the operator speed setting
-- [ ] Tell the load-test owners how to use the same OSRM for moving along streets
+- [x] Add OSRM to `docker-compose.yml`, with a script that downloads and prepares the Egypt map data
+- [x] Keep the map data out of git
+- [x] Add the route endpoint, with a short timeout and the straight-line fallback
+- [x] Add `V13__routing_config.sql` with the operator speed setting
+- [x] Tell the load-test owners how to use the same OSRM for moving along streets
 
 **Done when**
 - A route between two Alexandria points follows real streets.

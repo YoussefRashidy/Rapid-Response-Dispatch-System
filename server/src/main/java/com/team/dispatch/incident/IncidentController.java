@@ -2,6 +2,8 @@ package com.team.dispatch.incident;
 
 import com.team.dispatch.incident.IncidentDtos.IncidentResponse;
 import com.team.dispatch.incident.IncidentDtos.ReportIncidentRequest;
+import com.team.dispatch.routing.RouteDtos.RouteResponse;
+import com.team.dispatch.routing.RouteService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -21,9 +23,11 @@ import java.util.List;
 public class IncidentController {
 
     private final IncidentService incidentService;
+    private final RouteService routeService;
 
-    public IncidentController(IncidentService incidentService) {
+    public IncidentController(IncidentService incidentService, RouteService routeService) {
         this.incidentService = incidentService;
+        this.routeService = routeService;
     }
 
     @PostMapping
@@ -40,6 +44,12 @@ public class IncidentController {
     @GetMapping("/{id}")
     public IncidentResponse getById(@PathVariable long id, Authentication authentication) {
         return incidentService.getById(id, currentUserId(authentication), isAdmin(authentication));
+    }
+
+    // From the unit to the incident, only while the unit is on the way (409 otherwise)
+    @GetMapping("/{id}/route")
+    public RouteResponse getRoute(@PathVariable long id, Authentication authentication) {
+        return routeService.getRoute(id, currentUserId(authentication), isAdmin(authentication));
     }
 
     private static long currentUserId(Authentication authentication) {

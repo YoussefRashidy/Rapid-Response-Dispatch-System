@@ -54,6 +54,7 @@ Flyway is disabled in `application.properties`, so run the SQL files in `server/
 10. `V10__operator_lifecycle_procedures.sql`
 11. `V11__register_operator.sql`
 12. `V12__admin_dashboard.sql`
+13. `V13__routing_config.sql`
 
 `V1` drops and recreates the `dispatch` database, so running the list again also resets your data. Do that after pulling a change to any of these files.
 
@@ -64,6 +65,8 @@ Open the project in IntelliJ and run `DispatchApplication`
 Swagger UI is at `http://localhost:8080/swagger-ui.html`. A Postman collection is in [postman_collection.json](api-docs/postman_collection.json).
 
 The apps receive changes over a WebSocket at `ws://localhost:8080/ws`. The messages are described in [realtime_messages.md](docs/realtime_messages.md).
+
+Optional: for routes that follow streets, run `./routing/prepare_map.ps1` once. Without it routes are straight lines. See [routing.md](docs/routing.md).
 
 ### Step 4: Run integrity proofs and concurrency tests
 
@@ -76,7 +79,7 @@ mysql --force -u dispatch -pdispatch dispatch < database/proofs/constraint_rejec
 
 See [tests/concurrency/README.md](tests/concurrency/README.md) to run the 50-thread concurrency burst tests (`concurrency_test.py`).
 
-To automatically create an isolated test database, apply its migrations, run the SQL proofs, concurrency scenarios, Maven tests, and live checks of the integrity, dashboard and WebSocket endpoints (with 500 connected operators), use either command from the project root:
+To automatically create an isolated test database, apply its migrations, run the SQL proofs, concurrency scenarios, Maven tests, and live checks of the integrity, dashboard, route and WebSocket endpoints (with 500 connected operators), use either command from the project root:
 
 ```powershell
 ./tests/run_checks.ps1

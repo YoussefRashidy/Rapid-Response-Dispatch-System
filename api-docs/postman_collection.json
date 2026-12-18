@@ -205,6 +205,14 @@
             "header": [{ "key": "Authorization", "value": "Bearer {{citizenToken}}" }],
             "url": "{{baseUrl}}/api/incidents/{{incidentId}}"
           }
+        },
+        {
+          "name": "Get Route To Incident (409 if no unit is on the way)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{citizenToken}}" }],
+            "url": "{{baseUrl}}/api/incidents/{{incidentId}}/route"
+          }
         }
       ]
     },
