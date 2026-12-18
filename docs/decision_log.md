@@ -473,3 +473,17 @@ The write cost is smaller than the variation between rounds. The statistics gain
     3. **A limited queue per connection:** Only the slow client is affected; it has to reconnect.
 * **Choice & Reason:** **Option 3.** A unit test blocks one client and checks that another still gets every message. The live test keeps an admin that never reads connected during the 500-operator run.
 * **AI Input:** Suggested the limited queue and tested it with a client that stops reading.
+
+---
+
+### Entry 32 — Street routes from our own OSRM, with a straight line as backup
+> **Owner:** *[assign]* | **Date:** 18 December 2026
+
+* **Decision:** The server gets routes from OSRM running in Docker with the map of Egypt. If OSRM fails, it returns a straight line marked as approximate. ETA = distance ÷ `operator_speed_kmh`.
+* **Context:** The course document asks for a route on the operator's map and suggests a fixed speed of 120 km/h. A mission must not depend on a second service.
+* **Options Considered:**
+    1. **Public OSRM demo server:** No setup; limited requests, and it can disappear during a demo.
+    2. **Our own OSRM, called by the apps:** Less work for our server; the apps would need a second address and their own backup.
+    3. **Our own OSRM, called by our server:** One access rule and one backup for both apps; preparing the map once needs about 7 GB of memory.
+* **Choice & Reason:** **Option 3.** OSRM is optional, so teammates who do not work on maps can skip it. The server waits at most 1 second for an answer and pauses for 10 seconds after a failure. We use our own speed because OSRM's travel times follow normal street speeds, not the simulation's.
+* **AI Input:** Proposed the backup and the pause, and wrote the code and the tests.

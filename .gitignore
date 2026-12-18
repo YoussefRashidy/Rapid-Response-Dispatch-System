@@ -44,6 +44,9 @@ env/
 .ipynb_checkpoints/
 .locust/
 
+# ---------- Map data (routing/prepare_map.ps1) ----------
+routing/data/
+
 # ---------- Database (local only) ----------
 *.dump
 *.sqlite

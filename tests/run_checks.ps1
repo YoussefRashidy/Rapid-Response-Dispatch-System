@@ -370,7 +370,8 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         'V9__operator_lifecycle_schema_edit.sql',
         'V10__operator_lifecycle_procedures.sql',
         'V11__register_operator.sql',
-        'V12__admin_dashboard.sql'
+        'V12__admin_dashboard.sql',
+        'V13__routing_config.sql'
     )
     foreach ($migration in $testMigrations) {
         Invoke-TestSqlFile "server/src/main/resources/db/migration/$migration"
@@ -440,7 +441,7 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         $adminToken = New-TestToken $jwtSecret 'admin'
         $citizenToken = New-TestToken $jwtSecret 'citizen'
 
-        $apiEnvironmentNames = @('DB_URL', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'JWT_SECRET', 'SERVER_PORT', 'SPRING_PROFILES_ACTIVE', 'API_URL', 'ADMIN_TOKEN', 'OTHER_TOKEN', 'APP_REALTIME_AUTH_TIMEOUT', 'APP_REALTIME_PING_INTERVAL')
+        $apiEnvironmentNames = @('DB_URL', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'JWT_SECRET', 'SERVER_PORT', 'SPRING_PROFILES_ACTIVE', 'API_URL', 'ADMIN_TOKEN', 'OTHER_TOKEN', 'APP_REALTIME_AUTH_TIMEOUT', 'APP_REALTIME_PING_INTERVAL', 'OSRM_URL', 'EXPECT_STREETS')
         $previousApiEnvironment = @{}
         foreach ($name in $apiEnvironmentNames) {
             $previousApiEnvironment[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
@@ -454,6 +455,13 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         # Short, so the checks see the time limits work
         $env:APP_REALTIME_AUTH_TIMEOUT = '2s'
         $env:APP_REALTIME_PING_INTERVAL = '2s'
+        # Check real street routes when OSRM is running here, and the straight-line fallback when it is not
+        if (-not $env:OSRM_URL) { $env:OSRM_URL = 'http://localhost:5001' }
+        try {
+            $osrm = Invoke-RestMethod -Uri "$($env:OSRM_URL)/route/v1/driving/29.9000,31.1980;29.9187,31.2001" -TimeoutSec 5
+            $env:EXPECT_STREETS = if ($osrm.code -eq 'Ok') { '1' } else { '0' }
+        }
+        catch { $env:EXPECT_STREETS = '0' }
 
         $serverLogBase = Join-Path (Get-Location).Path ('target\codex-health-' + [guid]::NewGuid().ToString('N'))
         $serverStdout = "$serverLogBase.out.log"
@@ -491,6 +499,10 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
             $env:DB_NAME = $testDatabase
             & $runnerPython (Join-Path $repoRoot 'tests/admin_dashboard/dashboard_test.py')
             if ($LASTEXITCODE -ne 0) { throw 'The admin dashboard checks failed.' }
+
+            Write-Host 'Running route checks against the live API.'
+            & $runnerPython (Join-Path $repoRoot 'tests/routing/route_test.py')
+            if ($LASTEXITCODE -ne 0) { throw 'The route checks failed.' }
 
             Write-Host 'Running WebSocket checks against the live API, including 500 operators.'
             & $runnerPython (Join-Path $repoRoot 'tests/realtime/realtime_test.py')

@@ -4,6 +4,8 @@
 # Start:        docker compose up -d
 # Stop:         docker compose stop
 # Wipe + reset: docker compose down -v   (then: docker compose up -d)
+#
+# Street routes (optional): run routing/prepare_map.ps1 once, then: docker compose up -d osrm
 
 services:
   mysql:
@@ -24,6 +26,16 @@ services:
       retries: 20
     volumes:
       - mysql-data:/var/lib/mysql
+
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-debian
+    container_name: dispatch-osrm
+    profiles: ["routing"] # needs the prepared map, so a plain "docker compose up" leaves it out
+    command: osrm-routed --algorithm mld /data/egypt.osrm
+    ports:
+      - "${OSRM_PORT:-5001}:5000"
+    volumes:
+      - ./routing/data:/data
 
 volumes:
   mysql-data:
