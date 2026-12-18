@@ -424,6 +424,22 @@ GRANT ALL PRIVILEGES ON $testDatabase.* TO '$escapedUser'@'localhost';
         }
     }
 
+    $npmExe = (Get-Command $(if ($isWindowsOs) { 'npm.cmd' } else { 'npm' }) -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    if ($npmExe) {
+        Write-Host 'Running web tests, type checks and the web build.'
+        Push-Location $repoRoot
+        try {
+            & $npmExe install --no-audit --no-fund
+            if ($LASTEXITCODE -ne 0) { throw 'npm install failed.' }
+            & $npmExe test
+            if ($LASTEXITCODE -ne 0) { throw 'The web tests failed.' }
+            & $npmExe run build
+            if ($LASTEXITCODE -ne 0) { throw 'The web build failed.' }
+        }
+        finally { Pop-Location }
+    }
+    else { Write-Host 'SKIPPED: web tests, because Node.js is not installed.' }
+
     Write-Host 'Running Maven server tests.'
     $previousJavaHome = $env:JAVA_HOME
     $env:JAVA_HOME = $javaHome25
