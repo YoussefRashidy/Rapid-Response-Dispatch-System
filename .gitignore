@@ -72,3 +72,8 @@ dist/
 /mobile/ios/
 .expo/
 expo-env.d.ts
+
+load-tests/results/**/**/**.ready
+load-tests/results/**/**/**.json
+load-tests/results/**/**/start
+load-tests/results/**/**/summary.md
