@@ -47,6 +47,11 @@ env/
 # ---------- Map data (routing/prepare_map.ps1) ----------
 routing/data/
 
+# ---------- Load tests (load-tests/) ----------
+load-tests/routing_cache/
+load-tests/results/server.log
+load-tests/results/server.err.log
+
 # ---------- Database (local only) ----------
 *.dump
 *.sqlite
