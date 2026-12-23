@@ -1,6 +1,0 @@
-{
- "platform": "Windows-11-10.0.26300-SP0",
- "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
- "cpuCount": 20,
- "note": "Single machine: the server and the load scripts shared this host."
-}

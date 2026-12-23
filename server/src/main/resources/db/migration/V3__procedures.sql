@@ -1,4 +1,5 @@
 -- V3__procedures.sql
+-- assign_next_incident
 DELIMITER $$
 
 CREATE PROCEDURE assign_next_incident(
@@ -8,21 +9,35 @@ CREATE PROCEDURE assign_next_incident(
     OUT p_status         VARCHAR(32)
 )
     proc_body: BEGIN
-    DECLARE v_incident_id  BIGINT         DEFAULT NULL;
-    DECLARE v_operator_id  BIGINT         DEFAULT NULL;
-    DECLARE v_cand_op_id   BIGINT         DEFAULT NULL;
-    DECLARE v_lat          DECIMAL(9, 6);
-    DECLARE v_lng          DECIMAL(9, 6);
-    DECLARE v_inc_status   VARCHAR(20);
-    DECLARE v_op_status    VARCHAR(20);
-    DECLARE v_aging_rate   DECIMAL(10, 4) DEFAULT 15.0000;
-    DECLARE v_attempt      INT            DEFAULT 0;
-    DECLARE v_done         INT            DEFAULT 0;
-    DECLARE v_skip         INT            DEFAULT 0;
-    DECLARE v_candidate_limit INT         DEFAULT 5;
-    DECLARE v_candidate_count INT         DEFAULT 0;
+    DECLARE v_incident_id        BIGINT         DEFAULT NULL;
+    DECLARE v_cand_inc_id        BIGINT         DEFAULT NULL;
+    DECLARE v_operator_id        BIGINT         DEFAULT NULL;
+    DECLARE v_cand_op_id         BIGINT         DEFAULT NULL;
+    DECLARE v_lat                DECIMAL(9, 6);
+    DECLARE v_lng                DECIMAL(9, 6);
+    DECLARE v_op_status          VARCHAR(20);
+    DECLARE v_aging_rate         DECIMAL(10, 4) DEFAULT 15.0000;
+    DECLARE v_attempt            INT            DEFAULT 0;
+    DECLARE v_done               INT            DEFAULT 0;
+    DECLARE v_fetched            INT            DEFAULT 0;
+    DECLARE v_incident_limit     INT            DEFAULT 50;
+    DECLARE v_incident_limit_max INT            DEFAULT 1600;
+    DECLARE v_candidate_limit    INT            DEFAULT 5;
+    DECLARE v_candidate_count    INT            DEFAULT 0;
 
-    DECLARE cur_candidates CURSOR FOR
+    -- Ordered batch of pending incidents. Plain non-locking read: it holds no row locks,
+    -- and the variables (aging rate, limit) are read when the cursor is opened.
+    DECLARE cur_incidents CURSOR FOR
+SELECT i.id
+FROM incidents i
+         JOIN severity_weights sw ON i.severity = sw.severity
+WHERE i.status = 'pending'
+ORDER BY (sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0) * v_aging_rate) DESC,
+         i.created_at ASC,
+         i.id ASC
+    LIMIT v_incident_limit;
+
+DECLARE cur_candidates CURSOR FOR
 SELECT operator_id
 FROM tmp_candidate_operators
 ORDER BY distance_m ASC;
@@ -33,19 +48,19 @@ DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_done = 1;
 BEGIN
 ROLLBACK;
 DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
-            SET p_incident_id = NULL;
-            SET p_operator_id = NULL;
-            SET p_status      = 'CONFLICT_1062';
-END ;
+        SET p_incident_id = NULL;
+        SET p_operator_id = NULL;
+        SET p_status      = 'CONFLICT_1062';
+END;
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
 BEGIN
 ROLLBACK;
 DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
-            SET p_incident_id = NULL;
-            SET p_operator_id = NULL;
-            SET p_status = 'SQLEXCEPTION';
-            RESIGNAL;
+        SET p_incident_id = NULL;
+        SET p_operator_id = NULL;
+        SET p_status      = 'SQLEXCEPTION';
+        RESIGNAL;
 END;
 
     SET p_incident_id = NULL;
@@ -55,9 +70,16 @@ END;
 SELECT CAST(config_value AS DECIMAL(10, 4))
 INTO v_aging_rate
 FROM system_config
-WHERE config_key = 'aging_rate_per_min' ;
+WHERE config_key = 'aging_rate_per_min';
 
-pick_highest_priority_incident_loop: LOOP
+-- ------------------------------------------------------------------
+-- Problem 1: pick and lock the highest-priority pending incident.
+--
+-- Sort once (no locks), then walk the ordered list and lock ONE row at a
+-- time by primary key with SKIP LOCKED. The status recheck is required
+-- because the list is a snapshot and may be stale by the time we lock.
+-- ------------------------------------------------------------------
+incident_search_loop: LOOP
         SET v_attempt = v_attempt + 1;
         IF v_attempt > 100 THEN
             SET p_status = 'CONTENTION_RETRY_EXCEEDED';
@@ -65,98 +87,132 @@ pick_highest_priority_incident_loop: LOOP
 END IF;
 
         SET v_incident_id = NULL;
+        SET v_fetched     = 0;
+        SET v_done        = 0;
+
+        -- Open BEFORE starting the transaction so the sort is a fresh read
+        -- outside the transaction's snapshot and takes no locks.
+OPEN cur_incidents;
 START TRANSACTION;
+
+incident_loop: LOOP
+            FETCH cur_incidents INTO v_cand_inc_id;
+            IF v_done = 1 THEN
+                LEAVE incident_loop;
+END IF;
+            SET v_fetched = v_fetched + 1;
 
 SELECT i.id, i.latitude, i.longitude
 INTO v_incident_id, v_lat, v_lng
 FROM incidents i
-         JOIN severity_weights sw ON i.severity = sw.severity
-WHERE i.status = 'pending'
-ORDER BY (sw.weight + (TIMESTAMPDIFF(MICROSECOND, i.created_at, NOW(3)) / 60000000.0) * v_aging_rate) DESC,
-         i.created_at ASC,
-         i.id ASC
-    LIMIT 1
-    FOR UPDATE OF i SKIP LOCKED;
+WHERE i.id = v_cand_inc_id
+  AND i.status = 'pending'
+    FOR UPDATE SKIP LOCKED;
 
 IF v_incident_id IS NOT NULL THEN
-            LEAVE pick_highest_priority_incident_loop;
+                LEAVE incident_loop;
+END IF;
+
+            -- An empty SELECT ... INTO fires NOT FOUND and sets v_done = 1.
+            -- Reset it, or the next FETCH would look like an exhausted cursor.
+            SET v_done = 0;
+END LOOP incident_loop;
+CLOSE cur_incidents;
+
+IF v_incident_id IS NOT NULL THEN
+            LEAVE incident_search_loop;     -- incident row stays locked, transaction stays open
 END IF;
 
 ROLLBACK;
-IF NOT EXISTS (SELECT 1 FROM incidents WHERE status = 'pending') THEN
-            SET p_status = 'NO_PENDING_INCIDENT';
-            LEAVE proc_body;
+
+IF v_fetched >= v_incident_limit THEN
+            -- Full batch, and every row in it was taken or locked: look deeper next round.
+            SET v_incident_limit = LEAST(v_incident_limit * 2, v_incident_limit_max);
+ELSE
+            -- The batch covered every pending incident at open time.
+            IF NOT EXISTS (SELECT 1 FROM incidents WHERE status = 'pending') THEN
+                SET p_status = 'NO_PENDING_INCIDENT';
+                LEAVE proc_body;
 END IF;
+            -- Pending incidents exist but others are mid-assignment: back off briefly and retry.
+            DO SLEEP(0.01);
+END IF;
+END LOOP incident_search_loop;
 
-DO SLEEP(0.01);
-END LOOP pick_highest_priority_incident_loop;
-
-    -- Problem 2 (find and lock nearest available operator) goes here
+    -- ------------------------------------------------------------------
+    -- Problem 2: find and lock the nearest available operator.
+    -- ------------------------------------------------------------------
     SET v_candidate_limit = GREATEST(COALESCE(p_max_candidates, 5), 1);
 
     candidate_search_loop: LOOP
-    DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
-    CREATE TEMPORARY TABLE tmp_candidate_operators(
-           operator_id BIGINT PRIMARY KEY ,
-           distance_m DOUBLE NOT NULL
-    ) ENGINE = MEMORY ;
+        DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
+        CREATE TEMPORARY TABLE tmp_candidate_operators (
+            operator_id BIGINT PRIMARY KEY,
+            distance_m  DOUBLE NOT NULL
+        ) ENGINE = MEMORY;
 
 CALL find_candidate_operators(v_lat, v_lng, v_candidate_limit);
-SET v_done = 0 ;
-    SET v_operator_id = NULL ;
+SET v_done        = 0;
+        SET v_operator_id = NULL;
 
 OPEN cur_candidates;
 candidate_loop: LOOP
-        FETCH cur_candidates INTO v_cand_op_id ;
-        IF v_done = 1 THEN
-           LEAVE candidate_loop;
+            FETCH cur_candidates INTO v_cand_op_id;
+            IF v_done = 1 THEN
+                LEAVE candidate_loop;
 END IF;
-        SET v_op_status = NULL;
-SELECT status INTO v_op_status
+
+            SET v_op_status = NULL;
+SELECT status
+INTO v_op_status
 FROM operators
-WHERE user_id = v_cand_op_id AND status = 'available'
-    FOR UPDATE SKIP LOCKED ;
+WHERE user_id = v_cand_op_id
+  AND status = 'available'
+    FOR UPDATE SKIP LOCKED;
 
 IF v_op_status = 'available' THEN
-            SET v_operator_id = v_cand_op_id;
-            LEAVE candidate_loop;
+                SET v_operator_id = v_cand_op_id;
+                LEAVE candidate_loop;
 END IF;
-        SET v_done = 0 ;
-END LOOP candidate_loop ;
-CLOSE cur_candidates ;
+            SET v_done = 0;
+END LOOP candidate_loop;
+CLOSE cur_candidates;
 
-    IF v_operator_id IS NOT NULL THEN
-        LEAVE candidate_search_loop;
-    END IF;
+IF v_operator_id IS NOT NULL THEN
+            LEAVE candidate_search_loop;
+END IF;
 
-    SELECT COUNT(*) INTO v_candidate_count FROM tmp_candidate_operators;
-    IF v_candidate_count < v_candidate_limit THEN
-       DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
-       ROLLBACK ;
-       SET p_status = 'NO_AVAILABLE_OPERATOR';
-       LEAVE proc_body;
-    END IF ;
+SELECT COUNT(*) INTO v_candidate_count FROM tmp_candidate_operators;
+IF v_candidate_count < v_candidate_limit THEN
+            -- Search was exhaustive (fewer rows than the limit) and nobody could be locked.
+            DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
+ROLLBACK;
+SET p_status = 'NO_AVAILABLE_OPERATOR';
+            LEAVE proc_body;
+END IF;
 
-    SET v_candidate_limit = v_candidate_limit * 2;
+        SET v_candidate_limit = v_candidate_limit * 2;
 END LOOP candidate_search_loop;
-DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators ;
+    DROP TEMPORARY TABLE IF EXISTS tmp_candidate_operators;
 
+    -- ------------------------------------------------------------------
+    -- Commit the assignment (both rows are locked by this transaction).
+    -- ------------------------------------------------------------------
 UPDATE incidents
 SET operator_id = v_operator_id,
-    status = 'assigned',
+    status      = 'assigned',
     assigned_at = NOW(3)
-WHERE id = v_incident_id ;
+WHERE id = v_incident_id;
 
 UPDATE operators
 SET status = 'busy'
 WHERE user_id = v_operator_id;
 
-COMMIT ;
+COMMIT;
 
 SET p_incident_id = v_incident_id;
     SET p_operator_id = v_operator_id;
     SET p_status      = 'ASSIGNED';
-
 END proc_body$$
 
 DELIMITER ;

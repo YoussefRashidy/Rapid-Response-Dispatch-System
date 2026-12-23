@@ -1,48 +1,50 @@
 # Load test results
 
 All runs below were made with `run_tier.ps1` on **one machine**: Windows 11,
-Intel64 Family 6 Model 154 (20 logical CPUs), with the Spring server and the load
-scripts sharing the host. That is the caveat the report must carry: the server
-had fewer cores than in the two-machine setup the course asks for.
+Intel64 Family 6 Model 154 (20 logical CPUs), with the Spring server and the
+load scripts sharing the host. That is the caveat the report must carry: the
+server had fewer cores than in the two-machine setup the course asks for.
 
-Each run is a full cycle: warm-up (accounts, login, duty on, WebSocket), the
-injection window, then drain until every incident is resolved. The API numbers
-are client-side latencies over the whole run (steady-state endpoints only), so
-they include the drain phase.
+The index comparison runs every tier twice, once with `idx_incidents_status`
+and once with it dropped. Runs are sequential and paired (keep, then drop) so
+both sides see similar machine conditions.
 
-| Tier | Operators | Incidents | Window | API calls | Errors | Avg ms | p95 ms | Drain s | Total s | Double assignments |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Baseline | 100 | 1,000 | 300 s | 16,458 | 0 | 31.4 | 48.1 | 57.5 | 357.5 | 0 |
-| Stress | 500 | 5,000 | 300 s | 86,261 | 0 | 31.4 | 34.2 | 79.7 | 379.7 | 0 |
-| Spike | 1,000 | 1,000 | 30 s | 55,029 | 2 | 341.7 | 3,164.0 | 124.3 | 154.3 | 0 |
-| Baseline, `idx_incidents_status` dropped | 100 | 1,000 | 300 s | 16,237 | 0 | 14.5 | 32.6 | 49.3 | 349.3 | 0 |
+## All tiers, index kept vs dropped
 
-Per-endpoint tables, the raw samples and the proof output are in each run
-directory (`results/<tier>/<timestamp>/summary.md`).
+| Tier | Index | Ops | Incidents | API calls | Errors | Avg ms | p95 ms | Max ms | WS assign p95 ms | Drain s | Total s | Double assignments |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline | kept | 100 | 1,000 | 19,575 | 0 | 11.31 | 13.89 | 450.8 | 9.08 | 113.9 | 413.9 | 0 |
+| Baseline | dropped | 100 | 1,000 | 16,666 | 1 | 13.19 | 22.35 | 492.4 | 18.84 | 41.3 | 341.4 | 0 |
+| Stress | kept | 500 | 5,000 | 91,530 | 5 | 29.05 | 29.55 | 3,539.5 | 23.35 | 85.5 | 385.5 | 0 |
+| Stress | dropped | 500 | 5,000 | 93,906 | 0 | 29.82 | 31.64 | 3,828.9 | 24.05 | 97.6 | 397.6 | 0 |
+| Spike | kept | 1,000 | 1,000 | 56,876 | 8 | 141.19 | 155.01 | 8,563.7 | 4,166.9 | 111.5 | 141.6 | 0 |
+| Spike | dropped | 1,000 | 1,000 | 59,356 | 3 | 132.09 | 108.46 | 8,564.6 | 4,172.7 | 117.6 | 147.6 | 0 |
+
+## Per-endpoint p95 (ms)
+
+| Tier | Index | report | location | arrive | resolve |
+|---|---|---:|---:|---:|---:|
+| Baseline | kept | 10.6 | 12.6 | 12.8 | 18.8 |
+| Baseline | dropped | 16.0 | 21.3 | 21.6 | 27.8 |
+| Stress | kept | 20.6 | 27.9 | 27.3 | 40.9 |
+| Stress | dropped | 22.0 | 28.0 | 27.6 | 54.2 |
+| Spike | kept | 461.9 | 136.5 | 195.0 | 328.8 |
+| Spike | dropped | 151.9 | 79.9 | 190.4 | 255.8 |
 
 ## What the numbers say
 
-- **Baseline and Stress** stay at ~31 ms average and 34-48 ms p95 with zero
-  errors, while handling 100 and 500 operators. The zero-double-assignment
-  query returned no rows in every run.
-- **Spike** is where one machine shows its limit: 1,000 operators plus the
-  server produced 2 failed location calls out of 51,028, a 3.2 s p95 and an
-  18 s worst case, and WebSocket assignment delay rose to p95 3.7 s. All 1,000
-  incidents were still resolved with zero double assignments. This is CPU
-  contention on the shared host, not a database correctness problem.
-- **Index A/B.** Dropping `idx_incidents_status` did not make the Baseline run
-  slower; it was slightly faster. At ~1,000 incidents the pending-queue scan is
-  cheap and the index also costs writes, while run-to-run noise on a laptop is
-  larger than either effect. The database benchmark in `database/perf/results.md`
-  shows why the index stays: at ~1,060 pending incidents the pending pick is
-  15.3 ms with it and 187.0 ms without it (12.2x), and the candidate search is
-  33 ms vs 104 ms (3.2x). The conclusion for the report is that the index pays
-  off as history grows, not at the small scale of one Baseline run.
-
-## A bug the A/B run found
-
-The first dropped-index run left one incident in `arrived` forever: a single
-`resolve` request had failed, and the script used to abandon the mission. The
-operator script now retries `resolve` (five attempts with backoff) and keeps the
-mission until the database confirms it, so the rerun drained normally. That is
-also why an operator `location` update gets one retry.
+- Every run passed the zero-double-assignment proof and resolved every incident.
+- The index effect is small and inside run-to-run noise at these data sizes.
+  Stress is the only tier where dropping it is consistently worse: avg +2.7%,
+  p95 +7.1%, resolve p95 +32%, drain +14%. Baseline moved the other way on
+  drain, and Spike is CPU-saturated: the WebSocket assignment p95 is about
+  4.2 s either way because the load generator, server and database share one
+  laptop.
+- The database benchmark (`database/perf/results.md`) is where the index shows
+  clearly: at ~1,060 pending incidents the pending pick is 15.3 ms with it and
+  187.0 ms without it (12.2x), and the candidate search is 33 ms vs 104 ms
+  (3.2x). Keep the index: it pays off as incident history grows, which is
+  exactly when the load test's backlog gets larger than today's.
+- Spike is the CPU limit, not a database limit: 1,000 operators, 1,000
+  incidents in 30 s, 3-8 failed location calls out of ~57-59k, and all
+  incidents still resolved.
