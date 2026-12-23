@@ -1,9 +1,0 @@
-{
- "pass": true,
- "doubleAssignments": [],
- "statusCounts": {
-  "resolved": 1000
- },
- "totalIncidents": 1000,
- "unresolved": 0
-}

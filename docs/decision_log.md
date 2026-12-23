@@ -343,8 +343,8 @@
 
 ## 5. Phase 2 Decisions
 
-### Entry 23 — Operators sign up directly
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 21 — Operators sign up directly
+> **Owner:** *Nour Ahmed* | **Date:** 18 December 2026
 
 * **Decision:** Sign-up accepts the role citizen or operator, never admin. `register_operator` creates the user and the operator profile in one transaction, with callsign `OP-<user id>`.
 * **Context:** The brief says operators register themselves, and the load test creates hundreds of operator accounts. Until now an admin had to promote a citizen.
@@ -357,8 +357,8 @@
 
 ---
 
-### Entry 24 — One source for the priority values
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 22 — One source for the priority values
+> **Owner:** *Youssef Ali* | **Date:** 18 December 2026
 
 * **Decision:** Use the Entry 9 values (weights 10, 25, 45, 70, 100 and aging of 25 per minute), seeded only in `V2`.
 * **Context:** `V5` overwrote `V2` with 10, 20, 40, 80, 160 and 1.5 per minute, so the app and the design notes disagreed with Entry 9 and with the test runner, which skips `V5`.
@@ -370,8 +370,8 @@
 
 ---
 
-### Entry 25 — UTC in every session and response
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 23 — UTC in every session and response
+> **Owner:** *Nour Ahmed* | **Date:** 18 December 2026
 
 * **Decision:** Every server connection sets its session to UTC, and the API returns times as UTC ending in `Z`.
 * **Context:** `DATETIME` stores no zone. Docker's MySQL runs in UTC but an installed MySQL uses the computer's zone, and the API sent times without a zone, so phones in Egypt could be 2 to 3 hours off.
@@ -384,8 +384,8 @@
 
 ---
 
-### Entry 26 — Share the operator's position only during the mission
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 24 — Share the operator's position only during the mission
+> **Owner:** *Nour Ahmed* | **Date:** 18 December 2026
 
 * **Decision:** An incident response includes the operator's name and callsign once assigned, and their position only while the incident is `assigned` or `arrived`.
 * **Context:** The citizen's status screen shows the operator moving, but a citizen should not be able to follow an operator afterwards.
@@ -398,8 +398,8 @@
 
 ---
 
-### Entry 27 — Build the event feed from incident timestamps
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 25 — Build the event feed from incident timestamps
+> **Owner:** *Nour Ahmed* | **Date:** 18 December 2026
 
 * **Decision:** The admin feed is a query over the four lifecycle timestamps on `incidents`, read in pages with a cursor of time, incident id and event type.
 * **Context:** The dashboard shows what happened and when, including events from before the admin opened it.
@@ -411,8 +411,8 @@
 
 ---
 
-### Entry 28 — Two utilization values and a chosen time window
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 26 — Two utilization values and a chosen time window
+> **Owner:** *Nour Ahmed* | **Date:** 18 December 2026
 
 * **Decision:** Report utilization "now" (busy ÷ on-duty units) and "over time" (mission time ÷ on-duty time). Statistics cover the last 24 hours unless `from` and `to` are given.
 * **Context:** The design shows busy units out of on-duty units, while Entry 11 defines utilization by time. Load tests last minutes and must be measured without older data.
@@ -425,8 +425,8 @@
 
 ---
 
-### Entry 29 — Index the four lifecycle timestamps
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 27 — Index the four lifecycle timestamps
+> **Owner:** *Esraa Abdelhai* | **Date:** 18 December 2026
 
 * **Decision:** Add an index on each of `created_at`, `assigned_at`, `arrived_at` and `resolved_at`.
 * **Context:** Without them the feed scans `incidents` four times for every page, and the cost grows with the history.
@@ -448,8 +448,8 @@ The write cost is smaller than the variation between rounds. The statistics gain
 
 ---
 
-### Entry 30 — Send live messages from one ordered thread
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 28 — Send live messages from one ordered thread
+> **Owner:** *Mostafa Fathy* | **Date:** 18 December 2026
 
 * **Decision:** Services publish an event after the database change. One background thread reads the current row and sends it to the reporter, the operator and the admins.
 * **Context:** A push must not slow down or break an assignment, and a client must never end on an older state than the database.
@@ -462,8 +462,8 @@ The write cost is smaller than the variation between rounds. The statistics gain
 
 ---
 
-### Entry 31 — A queue for each connection
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 29 — A queue for each connection
+> **Owner:** *Esraa Abdelhai* | **Date:** 18 December 2026
 
 * **Decision:** Every connection has its own queue of up to 200 messages and its own virtual thread. A client whose queue is full, or that misses two pings, is disconnected and reloads over REST.
 * **Context:** Sending to a phone with a bad connection can block for many seconds, and everyone after it would wait.
@@ -476,8 +476,8 @@ The write cost is smaller than the variation between rounds. The statistics gain
 
 ---
 
-### Entry 32 — Street routes from our own OSRM, with a straight line as backup
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 30 — Street routes from our own OSRM, with a straight line as backup
+> **Owner:** *Nour Ahmed* | **Date:** 18 December 2026
 
 * **Decision:** The server gets routes from OSRM running in Docker with the map of Egypt. If OSRM fails, it returns a straight line marked as approximate. ETA = distance ÷ `operator_speed_kmh`.
 * **Context:** The course document asks for a route on the operator's map and suggests a fixed speed of 120 km/h. A mission must not depend on a second service.
@@ -490,22 +490,8 @@ The write cost is smaller than the variation between rounds. The statistics gain
 
 ---
 
-### Entry 33 — The dashboard connects first and loads second
-> **Owner:** *[assign]* | **Date:** 18 December 2026
-
-* **Decision:** The page opens the WebSocket, then loads the incidents, units, statistics and feed over REST. Messages that arrive during the load wait, and are applied on top of it. Every reconnect does the same again.
-* **Context:** The server does not repeat missed messages, so a change between the load and the first message could be lost, and a change in both could show twice.
-* **Options Considered:**
-    1. **Load first, then connect:** Simple; changes in between are lost.
-    2. **Number the messages and replay them:** No full reload; the server must store messages for every client.
-    3. **Connect first, then load:** A change is in the load, in a message, or in both, so the page must ignore repeats.
-* **Choice & Reason:** **Option 3.** Repeats are easy to ignore: an incident's status only moves forward, an older position is skipped, and live feed events have the same ids as the events from the API. After a server restart with changes in between, the page matched the API's latest 50 events and its counts.
-* **AI Input:** Proposed the order and wrote the code, the unit tests and the restart test.
-
----
-
-### Entry 34 — Incidents and units are map layers, not HTML markers
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 31 — Incidents and units are map layers, not HTML markers
+> **Owner:** *Anas Ali* | **Date:** 18 December 2026
 
 * **Decision:** MapLibre draws incidents, units and mission lines as layers. Live changes are collected and drawn every 150 ms.
 * **Context:** The load test puts up to 1,000 units and thousands of incidents on the map, with about 200 positions per second.
@@ -517,8 +503,8 @@ The write cost is smaller than the variation between rounds. The statistics gain
 
 ---
 
-### Entry 35 — A report needs a confirmed place
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 32 — A report needs a confirmed place
+> **Owner:** *Youssef Ali* | **Date:** 18 December 2026
 
 * **Decision:** The pin follows the phone's GPS until the citizen drags it or taps the map. Without GPS, the report cannot be sent until the citizen has placed the pin.
 * **Context:** GPS can be refused, switched off or slow. The map has to start somewhere, so there is always a pin on it.
@@ -531,8 +517,8 @@ The write cost is smaller than the variation between rounds. The statistics gain
 
 ---
 
-### Entry 36 — The citizen app is live only while it is open
-> **Owner:** *[assign]* | **Date:** 18 December 2026
+### Entry 33 — The citizen app is live only while it is open
+> **Owner:** *Mostafa Fathy* | **Date:** 18 December 2026
 
 * **Decision:** The citizen app closes its WebSocket in the background. When it opens again, it reconnects and loads the reports over REST.
 * **Context:** Android stops network work of apps in the background, and a dead connection can look open for a while.
@@ -542,29 +528,3 @@ The write cost is smaller than the variation between rounds. The statistics gain
     3. **Connect only while open:** Simple; the citizen sees changes after opening the app.
 * **Choice & Reason:** **Option 3.** Only operators must be reached in the background, and their app will use a location service for that.
 * **AI Input:** Compared the options and wrote the code.
-
----
-
-### Entry 37 — A foreground service keeps operators reachable
-> **Owner:** *[assign]* | **Date:** 19 December 2026
-
-* **Decision:** On duty, the operator app runs an Android foreground service with a visible "On duty" notification. Each new GPS position sends the location, keeps the connection alive and, every 30 seconds, checks for a missed mission.
-* **Context:** The dispatcher ignores positions older than 15 seconds. Android stops the timers of an app in the background, so repeating work needs something else to start it.
-* **Options Considered:**
-    1. **Background location task:** Can restart a closed app; needs the "always allow" permission, and Android may delay the work.
-    2. **Foreground service with a running app:** Needs only the normal location permission; GPS uses battery, and a force-stopped app must be opened again.
-* **Choice & Reason:** **Option 2.** In the emulator the position stayed under 3 seconds old while standing still, with the screen off, in forced deep sleep and after swiping the app away. Real phones are still to be tested.
-* **AI Input:** Compared the options, wrote the code and ran the emulator tests, which showed that the library's default setting does not turn GPS on.
-
----
-
-### Entry 38 — The phone makes the mission notification itself
-> **Owner:** *[assign]* | **Date:** 19 December 2026
-
-* **Decision:** The WebSocket message `mission.assigned` makes the app show a local notification when it is in the background. No push service is used.
-* **Context:** The foreground service already keeps the connection open (Entry 37), and we decided against Firebase.
-* **Options Considered:**
-    1. **Firebase push messages:** Can reach a closed app; needs a Google project and internet access.
-    2. **Local notification:** Works on a local network; only reaches operators whose app is running.
-* **Choice & Reason:** **Option 2.** An operator whose app is not running sends no location, so the dispatcher does not choose them anyway. The `expo-notifications` library contains Google's messaging library, but we do not configure or use it.
-* **AI Input:** Pointed out the included library and wrote the code.
