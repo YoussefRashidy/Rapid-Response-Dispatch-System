@@ -54,14 +54,18 @@ docker compose up -d mysql
 docker compose ps          # wait until "healthy"
 ```
 
-If the database ever needs a reset (drops all data and re-seeds):
+If the database ever needs a clean demo reset, run this from the repo root
+(stop the server first if it is running):
 
 ```powershell
-# V1 creates the database, so it runs WITHOUT a database argument; the rest target dispatch.
-Get-Content -Raw "server\src\main\resources\db\migration\V1__schema.sql" | docker exec -e MYSQL_PWD=root -i dispatch-mysql mysql -uroot
-$rest = @('V2__seed_priority_config.sql','V3__procedures.sql','V4__triggers.sql','V5__seed.sql','V6__make_current_locations_lat_lng_nullable.sql','V7__drop_operators_last_seen_at.sql','V8__integrity_constraints_and_triggers.sql','V9__operator_lifecycle_schema_edit.sql','V10__operator_lifecycle_procedures.sql','V11__register_operator.sql','V12__admin_dashboard.sql','V13__routing_config.sql')
-foreach ($m in $rest) { Get-Content -Raw "server\src\main\resources\db\migration\$m" | docker exec -e MYSQL_PWD=root -i dispatch-mysql mysql -uroot dispatch }
+.\database\reset-demo-db.ps1
 ```
+
+The script drops and recreates `dispatch`, applies all migrations, and reseeds
+the admin/citizen/operator accounts, locations and duty sessions from
+`V5__seed.sql` — but it intentionally omits V5's sample incidents, so the admin
+dashboard starts empty instead of cluttered. The first two seeded operators are
+marked `available` rather than `busy`, since their sample incidents are omitted.
 
 ## 2. Start the server
 
