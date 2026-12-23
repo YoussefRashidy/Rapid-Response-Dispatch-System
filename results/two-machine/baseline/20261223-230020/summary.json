@@ -1,0 +1,126 @@
+{
+ "runDir": "C:\\Users\\modyyyz\\Rapid-Response-Dispatch-System\\load-tests\\results\\baseline\\20261223-230020",
+ "roles": {
+  "citizen": 1,
+  "operator": 1
+ },
+ "endpoints": {
+  "signup": {
+   "count": 120,
+   "errors": 0,
+   "avgMs": 613.56,
+   "p95Ms": 1838.18,
+   "maxMs": 1844.22,
+   "statuses": {
+    "201": 120
+   }
+  },
+  "report": {
+   "count": 1000,
+   "errors": 0,
+   "avgMs": 10.71,
+   "p95Ms": 14.71,
+   "maxMs": 199.88,
+   "statuses": {
+    "201": 1000
+   }
+  },
+  "mission": {
+   "count": 100,
+   "errors": 0,
+   "avgMs": 172.56,
+   "p95Ms": 211.54,
+   "maxMs": 223.96,
+   "statuses": {
+    "204": 100
+   }
+  },
+  "duty_on": {
+   "count": 100,
+   "errors": 0,
+   "avgMs": 93.49,
+   "p95Ms": 233.96,
+   "maxMs": 243.13,
+   "statuses": {
+    "200": 100
+   }
+  },
+  "location": {
+   "count": 12931,
+   "errors": 0,
+   "avgMs": 17.1,
+   "p95Ms": 23.05,
+   "maxMs": 721.06,
+   "statuses": {
+    "200": 12931
+   }
+  },
+  "arrive": {
+   "count": 1000,
+   "errors": 0,
+   "avgMs": 13.8,
+   "p95Ms": 19.41,
+   "maxMs": 224.66,
+   "statuses": {
+    "200": 1000
+   }
+  },
+  "resolve": {
+   "count": 1000,
+   "errors": 0,
+   "avgMs": 19.74,
+   "p95Ms": 30.47,
+   "maxMs": 516.81,
+   "statuses": {
+    "200": 1000
+   }
+  },
+  "duty_off": {
+   "count": 100,
+   "errors": 0,
+   "avgMs": 37.09,
+   "p95Ms": 61.55,
+   "maxMs": 86.71,
+   "statuses": {
+    "200": 100
+   }
+  }
+ },
+ "overall": {
+  "count": 16031,
+  "errors": 0,
+  "avgMs": 17.63,
+  "p95Ms": 24.87,
+  "maxMs": 721.06,
+  "statuses": {
+   "201": 1000,
+   "204": 100,
+   "200": 14931
+  }
+ },
+ "assignmentDelay": {
+  "count": 1000,
+  "avgMs": 846.71,
+  "p95Ms": 853.27,
+  "maxMs": 1280.48
+ },
+ "notes": {
+  "citizens": 20,
+  "windowStartedAt": 1798059633.5867608,
+  "reports": 1000,
+  "operators": 100,
+  "windowEndedAt": 1798059933.6010995,
+  "drainedAt": 1798059958.9517038,
+  "drainSeconds": 25.351,
+  "totalSeconds": 325.365
+ },
+ "proof": {
+  "pass": true,
+  "doubleAssignments": [],
+  "statusCounts": {
+   "resolved": 1000
+  },
+  "totalIncidents": 1000,
+  "unresolved": 0
+ }
+}

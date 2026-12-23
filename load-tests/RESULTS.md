@@ -1,13 +1,29 @@
 # Load test results
 
-All runs below were made with `run_tier.ps1` on **one machine**: Windows 11,
-Intel64 Family 6 Model 154 (20 logical CPUs), with the Spring server and the
-load scripts sharing the host. That is the caveat the report must carry: the
-server had fewer cores than in the two-machine setup the course asks for.
+## Two-machine runs (the course setup)
 
-The index comparison runs every tier twice, once with `idx_incidents_status`
-and once with it dropped. Runs are sequential and paired (keep, then drop) so
-both sides see similar machine conditions.
+Server and MySQL on one laptop, the load scripts on a second laptop, both on
+the same LAN through the router. This is the setup the PDF asks for, so these
+are the authoritative tier results. The server laptop is Windows 11, Intel64
+Family 6 Model 154 (20 logical CPUs).
+
+| Tier | Ops | Incidents | API calls | Errors | Avg ms | p95 ms | Max ms | WS assign p95 ms | Drain s | Total s | Double assignments |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline | 100 | 1,000 | 16,031 | 0 | 17.63 | 24.87 | 721.1 | 853.3 | 25.4 | 325.4 | 0 |
+| Stress | 500 | 5,000 | 94,296 | 2 | 37.86 | 42.57 | 4,436.6 | 855.5 | 101.6 | 401.6 | 0 |
+| Spike | 1,000 | 1,000 | 63,876 | 8 | 142.61 | 160.40 | 10,228.4 | 7,407.8 | 132.3 | 162.4 | 0 |
+
+Every run passed the zero-double-assignment proof and resolved every incident.
+The WebSocket assignment delay is measured against the server's `assignedAt`
+with the script machine's clock, so clock skew between the two laptops inflates
+it (Baseline already shows ~0.85 s). Treat that column as indicative.
+
+## Index comparison (one machine)
+
+Every tier twice, once with `idx_incidents_status` and once with it dropped, on
+a single laptop so both sides see the same machine. The server and the load
+scripts shared the host here, which is why these numbers are noisier.
+
 
 ## All tiers, index kept vs dropped
 
