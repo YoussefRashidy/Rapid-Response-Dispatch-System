@@ -77,3 +77,4 @@ load-tests/results/**/**/**.ready
 load-tests/results/**/**/**.json
 load-tests/results/**/**/start
 load-tests/results/**/**/summary.md
+results/
