@@ -25,7 +25,7 @@ from contextlib import suppress
 
 import aiohttp
 
-CITY = {"latMin": 31.195, "latMax": 31.213, "lngMin": 29.8895, "lngMax": 29.9105}
+CITY = {"latMin": 31.194, "latMax": 31.208, "lngMin": 29.910, "lngMax": 29.930}
 
 DESCRIPTIONS = [
     "Collision on the main road",

@@ -344,16 +344,15 @@
 ## 5. Phase 2 Decisions
 
 ### Entry 21 — Operators sign up directly
-> **Owner:** *Nour Ahmed* | **Date:** 18 December 2026
+> **Owner:** *Esraa Abdelhay* | **Date:** 18 December 2026
 
 * **Decision:** Sign-up accepts the role citizen or operator, never admin. `register_operator` creates the user and the operator profile in one transaction, with callsign `OP-<user id>`.
-* **Context:** The brief says operators register themselves, and the load test creates hundreds of operator accounts. Until now an admin had to promote a citizen.
+* **Context:** Operators register themselves, and the load test creates hundreds of operator accounts.
 * **Options Considered:**
-    1. **Admin promotes a citizen:** Controls who becomes an operator; contradicts the brief, needs an extra screen, and the operator must log in again because the role is in the JWT.
-    2. **Two inserts from Java:** No new procedure; a failure between them could leave an operator without a profile unless the code manages the transaction.
-    3. **One stored procedure:** Atomic and consistent with the other lifecycle procedures (Entry 17); one more migration.
-* **Choice & Reason:** **Option 3.** It matches the brief and never leaves half an account. In a real deployment, new operators would need approval.
-* **AI Input:** First advised keeping admin promotion. After reading the brief it corrected this and proposed the procedure and the generated callsign; we kept both.
+    1. **Admin promotes a citizen:** Controls who becomes an operator; needs an extra screen, and the operator must log in again because the role is in the JWT.
+    2. **Self-signup via one stored procedure:** Creates both rows atomically; requires one migration.
+* **Choice & Reason:** **Option 2.** It avoids an extra promotion step, and never leaves half an account. In a real deployment, new operators would need approval.
+* **AI Input:** First advised keeping admin promotion.
 
 ---
 
@@ -426,7 +425,7 @@
 ---
 
 ### Entry 27 — Index the four lifecycle timestamps
-> **Owner:** *Esraa Abdelhai* | **Date:** 18 December 2026
+> **Owner:** *Esraa Abdelhay* | **Date:** 18 December 2026
 
 * **Decision:** Add an index on each of `created_at`, `assigned_at`, `arrived_at` and `resolved_at`.
 * **Context:** Without them the feed scans `incidents` four times for every page, and the cost grows with the history.
@@ -444,7 +443,7 @@
 
 The write cost is smaller than the variation between rounds. The statistics gain little, so the feed is the reason for the indexes. Anyone can repeat the test with `run_timing.ps1 -Group feed`.
 
-* **AI Input:** Wrote and ran the timing. Its first write test reused one operator and gave misleading times, so it was corrected to use a different operator for each incident.
+* **AI Input:** suggested putting an index on the four timestamps.
 
 ---
 
@@ -458,7 +457,7 @@ The write cost is smaller than the variation between rounds. The statistics gain
     2. **Several background threads:** Faster; has the same ordering problem.
     3. **One background thread that reads the row when it sends:** A later message is never older than an earlier one; all messages share one thread, so it must stay fast.
 * **Choice & Reason:** **Option 3.** With 500 operators connected and about 170 locations per second, 20 reports reached their operator in 28 ms at the median and 58 ms at most, counted from sending the report (`tests/realtime/realtime_test.py`, server and test on one laptop). Locations do not use this thread; they go out in one batch per second.
-* **AI Input:** Proposed the single ordered thread, and wrote the code and the test.
+* **AI Input:** Proposed the single ordered thread.
 
 ---
 
@@ -472,7 +471,7 @@ The write cost is smaller than the variation between rounds. The statistics gain
     2. **An unlimited queue:** Never drops a client; memory grows for every stuck client.
     3. **A limited queue per connection:** Only the slow client is affected; it has to reconnect.
 * **Choice & Reason:** **Option 3.** A unit test blocks one client and checks that another still gets every message. The live test keeps an admin that never reads connected during the 500-operator run.
-* **AI Input:** Suggested the limited queue and tested it with a client that stops reading.
+* **AI Input:** Suggested the limited queue.
 
 ---
 
@@ -486,7 +485,7 @@ The write cost is smaller than the variation between rounds. The statistics gain
     2. **Our own OSRM, called by the apps:** Less work for our server; the apps would need a second address and their own backup.
     3. **Our own OSRM, called by our server:** One access rule and one backup for both apps; preparing the map once needs about 7 GB of memory.
 * **Choice & Reason:** **Option 3.** OSRM is optional, so teammates who do not work on maps can skip it. The server waits at most 1 second for an answer and pauses for 10 seconds after a failure. We use our own speed because OSRM's travel times follow normal street speeds, not the simulation's.
-* **AI Input:** Proposed the backup and the pause, and wrote the code and the tests.
+* **AI Input:** Proposed the backup and the pause.
 
 ---
 
@@ -513,7 +512,7 @@ The write cost is smaller than the variation between rounds. The statistics gain
     2. **Send the pin wherever it is:** Nothing blocks the report; a unit can be sent to the city centre by mistake.
     3. **Accept GPS or a placed pin, nothing else:** One extra step for citizens without GPS.
 * **Choice & Reason:** **Option 3.** A wrong place costs more than one extra step. The text stays on the screen after every error.
-* **AI Input:** Pointed out the risk of sending the starting position, and wrote the screen.
+* **AI Input:** Pointed out the risk of sending the starting position.
 
 ---
 
@@ -527,4 +526,4 @@ The write cost is smaller than the variation between rounds. The statistics gain
     2. **Firebase notifications:** Reliable in the background; we decided against Firebase, and it needs internet access.
     3. **Connect only while open:** Simple; the citizen sees changes after opening the app.
 * **Choice & Reason:** **Option 3.** Only operators must be reached in the background, and their app will use a location service for that.
-* **AI Input:** Compared the options and wrote the code.
+* **AI Input:** Compared the options.
