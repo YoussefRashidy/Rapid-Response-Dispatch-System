@@ -448,7 +448,7 @@ The write cost is smaller than the variation between rounds. The statistics gain
 ---
 
 ### Entry 28 — Send live messages from one ordered thread
-> **Owner:** *Mostafa Fathy* | **Date:** 18 December 2026
+> **Owner:** *Esraa Abdelhay* | **Date:** 18 December 2026
 
 * **Decision:** Services publish an event after the database change. One background thread reads the current row and sends it to the reporter, the operator and the admins.
 * **Context:** A push must not slow down or break an assignment, and a client must never end on an older state than the database.
