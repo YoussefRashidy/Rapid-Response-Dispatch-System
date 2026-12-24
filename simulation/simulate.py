@@ -165,13 +165,56 @@ async def signup_or_login(api: Api, email: str, password: str, full_name: str, r
     raise RuntimeError(f"cannot create or log in {email}: {status} {data}")
 
 
+async def check_osrm(session: aiohttp.ClientSession, osrm_url: str) -> bool:
+    try:
+        url = f"{osrm_url.rstrip('/')}/route/v1/driving/29.9145,31.1982;29.9240,31.2060?overview=false"
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=1.5)) as resp:
+            return resp.status == 200
+    except Exception:
+        return False
+
+
+async def snap_to_road(session: aiohttp.ClientSession, osrm_url: str,
+                       point: tuple[float, float]) -> tuple[float, float]:
+    lat, lng = point
+    try:
+        url = f"{osrm_url.rstrip('/')}/nearest/v1/driving/{lng},{lat}"
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=1.5)) as resp:
+            if resp.status == 200:
+                data = await resp.json()
+                loc = data.get("waypoints", [{}])[0].get("location")
+                if isinstance(loc, list) and len(loc) >= 2:
+                    return (float(loc[1]), float(loc[0]))
+    except Exception:
+        pass
+    return point
+
+
+async def fetch_route(session: aiohttp.ClientSession, osrm_url: str,
+                      origin: tuple[float, float],
+                      target: tuple[float, float]) -> list[tuple[float, float]]:
+    try:
+        url = (f"{osrm_url.rstrip('/')}/route/v1/driving/"
+               f"{origin[1]},{origin[0]};{target[1]},{target[0]}?overview=full&geometries=geojson")
+        async with session.get(url, timeout=aiohttp.ClientTimeout(total=2.0)) as resp:
+            if resp.status == 200:
+                data = await resp.json()
+                coords = data.get("routes", [{}])[0].get("geometry", {}).get("coordinates")
+                if isinstance(coords, list) and len(coords) >= 2:
+                    return [(float(lat), float(lng)) for lng, lat in coords]
+    except Exception:
+        pass
+    return [origin, target]
+
+
 # ------------------------------------------------------------------- operator
 
 class Operator:
     """One simulated operator: WebSocket for missions, movement and location."""
 
     def __init__(self, number: int, token: str, api: Api, metrics: Metrics,
-                 state: "RunState", speed: float, arrive_radius: float) -> None:
+                 state: "RunState", speed: float, arrive_radius: float,
+                 osrm_url: str | None = None) -> None:
         self.number = number
         self.token = token
         self.api = api
@@ -179,8 +222,10 @@ class Operator:
         self.state = state
         self.speed = speed
         self.arrive_radius = arrive_radius
+        self.osrm_url = osrm_url
         self.position = city_point()
         self.mission: dict | None = None
+        self.route: list[tuple[float, float]] = []
         self.queue: asyncio.Queue = asyncio.Queue()
         self.handled: set = set()
         self.ready = asyncio.Event()
@@ -282,16 +327,30 @@ class Operator:
             delta, last = min(now - last, 1.0), now
             if self.mission is None and not self.queue.empty():
                 self.mission = self.queue.get_nowait()
+                target = (float(self.mission["latitude"]), float(self.mission["longitude"]))
+                if self.osrm_url:
+                    self.route = await fetch_route(self.api.session, self.osrm_url, self.position, target)
+                else:
+                    self.route = [self.position, target]
             if self.mission is not None:
                 target = (float(self.mission["latitude"]), float(self.mission["longitude"]))
-                remaining = haversine(self.position, target)
-                if remaining <= self.arrive_radius:
+                if haversine(self.position, target) <= self.arrive_radius or len(self.route) <= 1:
+                    self.route = []
                     await self.complete()
                 else:
-                    step = min(self.speed * delta, remaining)
-                    ratio = step / remaining
-                    self.position = (self.position[0] + (target[0] - self.position[0]) * ratio,
-                                     self.position[1] + (target[1] - self.position[1]) * ratio)
+                    step = self.speed * delta
+                    while len(self.route) > 1 and step > 0:
+                        nxt = self.route[1]
+                        seg = haversine(self.position, nxt)
+                        if seg <= step:
+                            self.position = nxt
+                            self.route.pop(0)
+                            step -= seg
+                        else:
+                            ratio = step / seg
+                            self.position = (self.position[0] + (nxt[0] - self.position[0]) * ratio,
+                                             self.position[1] + (nxt[1] - self.position[1]) * ratio)
+                            step = 0.0
             await asyncio.sleep(0.25)
 
     async def location_loop(self) -> None:
@@ -349,7 +408,9 @@ async def run(args) -> int:
     password = "demo-pass-1"
 
     async with Api(args.server_url, metrics) as api:
+        osrm_url = args.osrm_url if await check_osrm(api.session, args.osrm_url) else None
         print(f"Server: {args.server_url}", flush=True)
+        print(f"OSRM street routing: {'ENABLED (' + osrm_url + ')' if osrm_url else 'OFF (straight-line)'}", flush=True)
         print(f"Warm-up: {args.operators} operators and {args.citizens} citizens...", flush=True)
 
         semaphore = asyncio.Semaphore(16)
@@ -363,8 +424,11 @@ async def run(args) -> int:
         for number in range(1, args.operators + 1):
             user = await limited(lambda n=number: signup_or_login(
                 api, f"sim.operator.{n}@demo.test", password, f"Sim Operator {n}", "OPERATOR"))
-            operators.append(Operator(number, user["token"], api, metrics, state,
-                                      speed, args.arrive_radius))
+            op = Operator(number, user["token"], api, metrics, state,
+                          speed, args.arrive_radius, osrm_url)
+            if osrm_url:
+                op.position = await snap_to_road(api.session, osrm_url, op.position)
+            operators.append(op)
         for number in range(1, args.citizens + 1):
             user = await limited(lambda n=number: signup_or_login(
                 api, f"sim.citizen.{n}@demo.test", password, f"Sim Citizen {n}", "CITIZEN"))
@@ -456,6 +520,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--server-url", default="http://localhost:8080")
+    parser.add_argument("--osrm-url", default="http://localhost:5001")
     parser.add_argument("--operators", type=int, default=40)
     parser.add_argument("--incidents", type=int, default=50)
     parser.add_argument("--window", type=int, default=60, help="injection window in seconds")

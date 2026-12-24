@@ -1,49 +1,32 @@
 /**
- * 5-minute live demo simulation script for Rapid Response Dispatch System.
- *
- * Simulates background operators (operator3..operator8) and citizens (citizen2..citizen10)
- * in Alexandria so the Admin Dashboard map stays active while keeping citizen1@example.com
- * and operator11@dispatch.local free for your phone demo.
+ * Live demo simulation: 50 incidents in 1 minute with 40 operators in a 2km x 2km Alexandria area,
+ * moving along OSRM streets (with straight-line fallback if OSRM is offline), then draining until
+ * all incidents are resolved.
  *
  * Usage:
  *   node tests/demo_simulation.mjs
- *   node tests/demo_simulation.mjs --duration=300
+ *   node tests/demo_simulation.mjs --operators=40 --incidents=50 --window=60
  *   API_URL=http://localhost:8080 OSRM_URL=http://localhost:5001 node tests/demo_simulation.mjs
  */
 
 const API_URL = (process.env.API_URL || "http://localhost:8080").replace(/\/$/, "");
 const OSRM_URL = (process.env.OSRM_URL || "http://localhost:5001").replace(/\/$/, "");
 
-const durationArg = process.argv.find((a) => a.startsWith("--duration="));
-const DURATION_SEC = Number(durationArg ? durationArg.split("=")[1] : process.env.DURATION_SEC || 300);
+function getNumArg(prefix, fallback) {
+  const match = process.argv.find((a) => a.startsWith(prefix));
+  return match ? Number(match.slice(prefix.length)) : fallback;
+}
 
-const PASSWORD = "password123";
+const NUM_OPERATORS = getNumArg("--operators=", 40);
+const NUM_INCIDENTS = getNumArg("--incidents=", 50);
+const WINDOW_SEC = getNumArg("--window=", 60);
+const NUM_CITIZENS = 10;
+
+const PASSWORD = "demo-pass-1";
 const TICK_MS = 2000;
 const SPEED_MPS = 33.33; // ~120 km/h (matches V13__routing_config.sql)
-const ON_SCENE_MS = 8000;
-const INCIDENT_INTERVAL_MS = 18000;
-const MAX_ACTIVE_SIM_INCIDENTS = 4;
-
-const SIM_OPERATORS = [
-  { email: "operator3@dispatch.local", lat: 31.1982, lng: 29.9145 },
-  { email: "operator4@dispatch.local", lat: 31.206, lng: 29.924 },
-  { email: "operator5@dispatch.local", lat: 31.1955, lng: 29.9198 },
-  { email: "operator6@dispatch.local", lat: 31.2028, lng: 29.9115 },
-  { email: "operator7@dispatch.local", lat: 31.1971, lng: 29.9259 },
-  { email: "operator8@dispatch.local", lat: 31.2074, lng: 29.9152 },
-];
-
-const SIM_CITIZENS = [
-  "citizen2@example.com",
-  "citizen3@example.com",
-  "citizen4@example.com",
-  "citizen5@example.com",
-  "citizen6@example.com",
-  "citizen7@example.com",
-  "citizen8@example.com",
-  "citizen9@example.com",
-  "citizen10@example.com",
-];
+const ON_SCENE_MS = 4000;
+const DRAIN_CAP_MS = 300_000;
 
 const SCENARIOS = [
   { severity: 5, description: "Multi-vehicle collision near Corniche intersection, injuries reported" },
@@ -58,12 +41,12 @@ const SCENARIOS = [
   { severity: 1, description: "Broken water main causing shallow street flooding" },
 ];
 
-// Alexandria bounding box matching V5__seed.sql
+// ~2km x 2km inland Alexandria bounding box
 const ALEX_BOUNDS = {
-  minLat: 31.193,
-  maxLat: 31.211,
-  minLng: 29.908,
-  maxLng: 29.932,
+  minLat: 31.190,
+  maxLat: 31.208,
+  minLng: 29.910,
+  maxLng: 29.931,
 };
 
 let osrmAvailable = false;
@@ -124,6 +107,24 @@ async function checkOsrm() {
   }
 }
 
+async function snapToRoad(lat, lng) {
+  if (!osrmAvailable) return { lat: round6(lat), lng: round6(lng) };
+  try {
+    const url = `${OSRM_URL}/nearest/v1/driving/${lng},${lat}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(1500) });
+    if (res.ok) {
+      const json = await res.json();
+      const loc = json?.waypoints?.[0]?.location;
+      if (Array.isArray(loc) && loc.length >= 2) {
+        return { lat: round6(loc[1]), lng: round6(loc[0]) };
+      }
+    }
+  } catch {
+    // Fall back to original coordinate
+  }
+  return { lat: round6(lat), lng: round6(lng) };
+}
+
 async function fetchRouteWaypoints(fromLat, fromLng, toLat, toLng) {
   if (osrmAvailable) {
     try {
@@ -166,12 +167,20 @@ function advanceAlongPath(op, meters) {
   return op.route.length <= 1;
 }
 
-async function login(email) {
-  const res = await api("/api/auth/login", {
-    method: "POST",
-    body: { email, password: PASSWORD },
-  });
-  return res.token;
+async function signupOrLogin(email, fullName, role) {
+  try {
+    const res = await api("/api/auth/signup", {
+      method: "POST",
+      body: { fullName, email, password: PASSWORD, role },
+    });
+    return res.token;
+  } catch {
+    const res = await api("/api/auth/login", {
+      method: "POST",
+      body: { email, password: PASSWORD },
+    });
+    return res.token;
+  }
 }
 
 function log(msg) {
@@ -179,172 +188,189 @@ function log(msg) {
   console.log(`[${ts}] ${msg}`);
 }
 
+async function stepOperator(op, counters) {
+  try {
+    const mission = await api("/api/operators/me/mission", { token: op.token });
+
+    if (!mission) {
+      op.incidentId = null;
+      op.route = [];
+      op.arrivedAtMs = null;
+
+      await api("/api/operators/me/location", {
+        method: "POST",
+        token: op.token,
+        body: { latitude: op.lat, longitude: op.lng },
+      });
+      return;
+    }
+
+    if (mission.status === "assigned") {
+      if (op.incidentId !== mission.id) {
+        op.incidentId = mission.id;
+        op.arrivedAtMs = null;
+        op.route = await fetchRouteWaypoints(
+          op.lat,
+          op.lng,
+          Number(mission.latitude),
+          Number(mission.longitude)
+        );
+        log(`${op.callsign} dispatched to incident #${mission.id} (sev ${mission.severity})`);
+      }
+
+      const reachedEnd = advanceAlongPath(op, SPEED_MPS * (TICK_MS / 1000));
+      await api("/api/operators/me/location", {
+        method: "POST",
+        token: op.token,
+        body: { latitude: op.lat, longitude: op.lng },
+      });
+
+      const distToTarget = haversineMeters(
+        op.lat,
+        op.lng,
+        Number(mission.latitude),
+        Number(mission.longitude)
+      );
+
+      if (reachedEnd || distToTarget < 35) {
+        await api("/api/operators/me/arrive", { method: "POST", token: op.token });
+        op.arrivedAtMs = Date.now();
+        log(`${op.callsign} ARRIVED at incident #${mission.id}`);
+      }
+    } else if (mission.status === "arrived") {
+      await api("/api/operators/me/location", {
+        method: "POST",
+        token: op.token,
+        body: { latitude: op.lat, longitude: op.lng },
+      });
+
+      if (!op.arrivedAtMs) op.arrivedAtMs = Date.now();
+      if (Date.now() - op.arrivedAtMs >= ON_SCENE_MS) {
+        await api("/api/operators/me/resolve", { method: "POST", token: op.token });
+        counters.resolved++;
+        log(`${op.callsign} RESOLVED incident #${mission.id} (${counters.resolved}/${NUM_INCIDENTS})`);
+        op.incidentId = null;
+        op.route = [];
+        op.arrivedAtMs = null;
+      }
+    }
+  } catch (err) {
+    log(`[WARN] ${op.callsign}: ${err.message}`);
+  }
+}
+
 async function main() {
   log(`Connecting to API at ${API_URL}...`);
   await checkOsrm();
   log(`OSRM street routing: ${osrmAvailable ? `ENABLED (${OSRM_URL})` : "OFF (using straight-line movement)"}`);
 
-  const operators = [];
-  for (const cfg of SIM_OPERATORS) {
-    const token = await login(cfg.email);
-    const profile = await api("/api/operators/me", { token });
-    const lat = Number(profile.latitude ?? cfg.lat);
-    const lng = Number(profile.longitude ?? cfg.lng);
+  log(`Preparing ${NUM_OPERATORS} operators and ${NUM_CITIZENS} citizens...`);
+  const operators = await Promise.all(
+    Array.from({ length: NUM_OPERATORS }, async (_, idx) => {
+      const n = idx + 1;
+      const email = `sim.operator.${n}@demo.test`;
+      const token = await signupOrLogin(email, `Sim Operator ${n}`, "OPERATOR");
+      const profile = await api("/api/operators/me", { token });
+      const raw = profile.latitude != null && profile.longitude != null
+        ? { lat: Number(profile.latitude), lng: Number(profile.longitude) }
+        : randomAlexCoord();
+      const { lat, lng } = await snapToRoad(raw.lat, raw.lng);
 
-    if (profile.status === "off_duty") {
-      await api("/api/operators/me/duty/on", {
-        method: "POST",
-        token,
-        body: { latitude: round6(lat), longitude: round6(lng) },
-      });
-      log(`${profile.callsign} (${cfg.email}) went ON DUTY`);
-    } else {
-      log(`${profile.callsign} (${cfg.email}) ready (status: ${profile.status})`);
-    }
-
-    operators.push({
-      email: cfg.email,
-      callsign: profile.callsign,
-      token,
-      lat: round6(lat),
-      lng: round6(lng),
-      baseLat: cfg.lat,
-      baseLng: cfg.lng,
-      incidentId: null,
-      route: [],
-      arrivedAtMs: null,
-    });
-  }
-
-  const citizens = [];
-  for (const email of SIM_CITIZENS) {
-    const token = await login(email);
-    citizens.push({ email, token });
-  }
-  log(`Logged in ${citizens.length} background citizens. (citizen1 & operator11 left free for your phone)`);
-
-  const endTime = Date.now() + DURATION_SEC * 1000;
-  let lastIncidentAt = 0;
-  let createdCount = 0;
-  let resolvedCount = 0;
-
-  log(`Starting ${DURATION_SEC}s simulation. Press Ctrl+C to stop early.`);
-
-  while (!stopping && Date.now() < endTime) {
-    const tickStart = Date.now();
-
-    // 1. Update each simulated operator
-    for (const op of operators) {
-      try {
-        const mission = await api("/api/operators/me/mission", { token: op.token });
-
-        if (!mission) {
-          op.incidentId = null;
-          op.route = [];
-          op.arrivedAtMs = null;
-
-          // Gentle patrol drift around base coordinate
-          op.lat = round6(op.lat + (op.baseLat - op.lat) * 0.1 + (Math.random() - 0.5) * 0.0003);
-          op.lng = round6(op.lng + (op.baseLng - op.lng) * 0.1 + (Math.random() - 0.5) * 0.0003);
-          await api("/api/operators/me/location", {
-            method: "POST",
-            token: op.token,
-            body: { latitude: op.lat, longitude: op.lng },
-          });
-          continue;
-        }
-
-        if (mission.status === "assigned") {
-          if (op.incidentId !== mission.id) {
-            op.incidentId = mission.id;
-            op.arrivedAtMs = null;
-            op.route = await fetchRouteWaypoints(
-              op.lat,
-              op.lng,
-              Number(mission.latitude),
-              Number(mission.longitude)
-            );
-            log(`${op.callsign} dispatched to incident #${mission.id} (severity ${mission.severity})`);
-          }
-
-          const reachedEnd = advanceAlongPath(op, SPEED_MPS * (TICK_MS / 1000));
-          await api("/api/operators/me/location", {
-            method: "POST",
-            token: op.token,
-            body: { latitude: op.lat, longitude: op.lng },
-          });
-
-          const distToTarget = haversineMeters(
-            op.lat,
-            op.lng,
-            Number(mission.latitude),
-            Number(mission.longitude)
-          );
-
-          if (reachedEnd || distToTarget < 35) {
-            await api("/api/operators/me/arrive", { method: "POST", token: op.token });
-            op.arrivedAtMs = Date.now();
-            log(`${op.callsign} ARRIVED at incident #${mission.id}`);
-          }
-        } else if (mission.status === "arrived") {
-          await api("/api/operators/me/location", {
-            method: "POST",
-            token: op.token,
-            body: { latitude: op.lat, longitude: op.lng },
-          });
-
-          if (!op.arrivedAtMs) op.arrivedAtMs = Date.now();
-          if (Date.now() - op.arrivedAtMs >= ON_SCENE_MS) {
-            await api("/api/operators/me/resolve", { method: "POST", token: op.token });
-            resolvedCount++;
-            log(`${op.callsign} RESOLVED incident #${mission.id}`);
-            op.incidentId = null;
-            op.route = [];
-            op.arrivedAtMs = null;
-          }
-        }
-      } catch (err) {
-        log(`[WARN] ${op.callsign}: ${err.message}`);
-      }
-    }
-
-    // 2. Periodically spawn a new incident
-    const activeSimMissions = operators.filter((o) => o.incidentId !== null).length;
-    if (
-      Date.now() - lastIncidentAt >= INCIDENT_INTERVAL_MS &&
-      activeSimMissions < MAX_ACTIVE_SIM_INCIDENTS
-    ) {
-      try {
-        const citizen = citizens[Math.floor(Math.random() * citizens.length)];
-        const scenario = SCENARIOS[Math.floor(Math.random() * SCENARIOS.length)];
-        const coord = randomAlexCoord();
-        const inc = await api("/api/incidents", {
+      if (String(profile.status).toUpperCase() === "OFF_DUTY") {
+        await api("/api/operators/me/duty/on", {
           method: "POST",
-          token: citizen.token,
-          body: {
-            latitude: coord.lat,
-            longitude: coord.lng,
-            severity: scenario.severity,
-            description: scenario.description,
-          },
+          token,
+          body: { latitude: lat, longitude: lng },
         });
-        createdCount++;
-        lastIncidentAt = Date.now();
-        log(
-          `New incident #${inc.id} (sev ${inc.severity}) by ${citizen.email} -> status: ${inc.status}` +
-            (inc.operator ? ` (${inc.operator.callsign})` : "")
-        );
-      } catch (err) {
-        log(`[WARN] Failed to create incident: ${err.message}`);
       }
+
+      return {
+        email,
+        callsign: profile.callsign,
+        token,
+        lat,
+        lng,
+        incidentId: null,
+        route: [],
+        arrivedAtMs: null,
+      };
+    })
+  );
+
+  const citizens = await Promise.all(
+    Array.from({ length: NUM_CITIZENS }, async (_, idx) => {
+      const n = idx + 1;
+      const email = `sim.citizen.${n}@demo.test`;
+      const token = await signupOrLogin(email, `Sim Citizen ${n}`, "CITIZEN");
+      return { email, token };
+    })
+  );
+
+  const counters = { created: 0, resolved: 0 };
+  const startMs = Date.now();
+  const intervalMs = (WINDOW_SEC * 1000) / NUM_INCIDENTS;
+  let nextReportAt = startMs;
+
+  log(`Starting simulation: ${NUM_INCIDENTS} incidents over ${WINDOW_SEC}s with ${NUM_OPERATORS} operators (2km x 2km Alexandria).`);
+
+  try {
+    // Phase 1: Inject NUM_INCIDENTS evenly across WINDOW_SEC while stepping operators
+    while (!stopping && counters.created < NUM_INCIDENTS) {
+      const tickStart = Date.now();
+
+      while (!stopping && counters.created < NUM_INCIDENTS && Date.now() >= nextReportAt) {
+        const citizen = citizens[counters.created % citizens.length];
+        const scenario = SCENARIOS[counters.created % SCENARIOS.length];
+        const coord = randomAlexCoord();
+        try {
+          const inc = await api("/api/incidents", {
+            method: "POST",
+            token: citizen.token,
+            body: {
+              latitude: coord.lat,
+              longitude: coord.lng,
+              severity: scenario.severity,
+              description: scenario.description,
+            },
+          });
+          counters.created++;
+          nextReportAt += intervalMs;
+          log(`Incident #${inc.id} (${counters.created}/${NUM_INCIDENTS}, sev ${inc.severity}) -> ${inc.status}`);
+        } catch (err) {
+          log(`[WARN] Failed to create incident: ${err.message}`);
+          break;
+        }
+      }
+
+      await Promise.all(operators.map((op) => stepOperator(op, counters)));
+
+      const sleepMs = Math.max(200, TICK_MS - (Date.now() - tickStart));
+      await new Promise((r) => setTimeout(r, sleepMs));
     }
 
-    const elapsed = Date.now() - tickStart;
-    const sleepMs = Math.max(200, TICK_MS - elapsed);
-    await new Promise((r) => setTimeout(r, sleepMs));
+    // Phase 2: Drain remaining active missions
+    if (!stopping) {
+      log("Injection window finished. Draining remaining active missions...");
+      const drainStart = Date.now();
+      while (
+        !stopping &&
+        Date.now() - drainStart < DRAIN_CAP_MS &&
+        (counters.resolved < counters.created || operators.some((op) => op.incidentId !== null))
+      ) {
+        const tickStart = Date.now();
+        await Promise.all(operators.map((op) => stepOperator(op, counters)));
+        const sleepMs = Math.max(200, TICK_MS - (Date.now() - tickStart));
+        await new Promise((r) => setTimeout(r, sleepMs));
+      }
+    }
+  } finally {
+    log(`Taking ${operators.length} simulated operators OFF DUTY...`);
+    await Promise.allSettled(
+      operators.map((op) => api("/api/operators/me/duty/off", { method: "POST", token: op.token }))
+    );
   }
 
-  log(`Simulation finished. Created: ${createdCount} incidents, Resolved: ${resolvedCount} incidents.`);
+  log(`Simulation finished. Created: ${counters.created}, Resolved: ${counters.resolved}.`);
 }
 
 process.on("SIGINT", () => {
