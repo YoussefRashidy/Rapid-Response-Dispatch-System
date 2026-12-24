@@ -1,3 +1,17 @@
+## Team Members
+
+| # | Name |
+| :-: | :--- |
+| 1 | Anas Ali |
+| 2 | Esraa Abdelhay |
+| 3 | Mostafa Fathy |
+| 4 | Nour Ahmed Mahmoud |
+| 5 | Yousef Ali |
+
+## Demo
+
+https://github.com/user-attachments/assets/7eb0ac1b-ff29-49ea-996a-488f511f8a86
+
 ## How to run
 
 You need **Java 25** (matching `pom.xml`), **Maven 3.9+**, and **MySQL 8.0.16 or newer** so the database enforces `CHECK` constraints. Get MySQL in either of the two ways below.
